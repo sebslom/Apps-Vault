@@ -9,7 +9,7 @@
 
 <br/>
 
-<a href="https://sebslom.github.io/Games-Vault/" target="_blank">
+<a href="https://sebslom.github.io/Apps-Vault/" target="_blank">
   <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F_CLICK_HERE_TO_PLAY_NOW-6842FF?style=for-the-badge&labelColor=090D16" alt="Click Here to Play Games Vault" height="54" />
 </a>
 
