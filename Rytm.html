@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>FRETSTORM HERO · Script Music &amp; Audio Export</title>
+  <title>FRETSTORM HERO · Auto track1.js / track2.js Loader</title>
   <style>
     :root {
       --bg-0: #05070e;
@@ -489,6 +489,7 @@
       border: 1px solid #2c3e6b;
     }
     .tag.script { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    .tag.preset { background: rgba(168, 85, 247, 0.18); color: #e9d5ff; border-color: rgba(168, 85, 247, 0.45); }
     .tag.best { color: var(--gold); }
 
     .folder-status {
@@ -638,9 +639,6 @@
     </footer>
   </div>
 
-  <!-- Hidden file picker to load any .js track script on the fly -->
-  <input type="file" id="jsTrackInput" accept=".js,text/javascript" style="display:none" />
-
   <!-- SONG SELECT MENU -->
   <div class="overlay active" id="menuOverlay">
     <div class="modal">
@@ -650,7 +648,7 @@
       </div>
 
       <div class="how-banner">
-        <b>Sterowanie:</b> Trzymaj klawisze progów <b>1, 2, 3, 4, 5</b> pod kolor lecących nut, a na linii uderzenia <b>kliknij strzałkę ▲ lub ▼</b> w rytm! Cała muzyka jest generowana ze skryptów (<code>./music/*.js</code>) i można ją wyeksportować do pliku audio.
+        <b>Sterowanie:</b> Trzymaj klawisze progów <b>1, 2, 3, 4, 5</b> pod kolor lecących nut, a na linii uderzenia <b>kliknij strzałkę ▲ lub ▼</b> w rytm! Nowe utwory wrzucasz do folderu <code>./music/</code> jako <code>track1.js</code>, <code>track2.js</code>, <code>track3.js</code>… — gra wykrywa je automatycznie bez <code>manifest.json</code> i bez edycji pliku HTML.
       </div>
 
       <div class="settings-grid">
@@ -683,17 +681,17 @@
       </div>
 
       <div class="song-toolbar">
-        <span class="song-toolbar-title">Tracki skryptowe (./music/*.js)</span>
+        <span class="song-toolbar-title">Automatyczna lista ./music/track1.js, track2.js…</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="mini-btn" id="rescanMusicBtn">🔄 Odśwież ./music/</button>
           <button type="button" class="mini-btn" id="previewTrackBtn">🔊 Odsłuchaj</button>
-          <button type="button" class="mini-btn" id="loadJsTrackBtn">📥 Wczytaj skrypt .JS</button>
         </div>
       </div>
 
       <div class="song-list" id="songList"></div>
 
       <div class="folder-status" id="folderStatus">
-        Skrypty muzyczne ładują się z <code>./music/track-test.js</code> (albo z tego samego folderu co gra). Kolejne utwory dopisujesz jedną linijką <code>&lt;script src="./music/nazwa.js"&gt;</code>.
+        Skanowanie folderu <code>./music/</code>...
       </div>
 
       <div class="cta-row">
@@ -774,17 +772,10 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- 👇 MIEJSCE NA KOLEJNE SKRYPTY MUZYCZNE Z PODFOLDERU ./music/ 👇         -->
-  <!-- Wrzuć track-test.js do ./music/track-test.js (lub obok tego pliku HTML) -->
-  <!-- ======================================================================= -->
-  <script src="./music/track-test.js" onerror="void 0"></script>
-  <script src="./track-test.js" onerror="void 0"></script>
-
   <script>
     (() => {
       // =========================================================================
-      // 1. CONSTANTS & SCRIPT TRACK REGISTRY
+      // 1. CONSTANTS & AUTO ./music/ TRACK DISCOVERY
       // =========================================================================
       const LANE_COLORS = ['#22c55e', '#ef4444', '#eab308', '#3b82f6', '#f97316'];
       const LANE_KEYS   = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
@@ -807,15 +798,27 @@
       }
 
       function computeTrackDuration(tr) {
-        const stepSec = (60 / tr.bpm) / 4;
+        if (tr.prebakedChart && tr.prebakedChart[difficulty]?.length) {
+          const last = tr.prebakedChart[difficulty].slice(-1)[0];
+          return Math.max(12, last.t + (last.dur || 0) + 2.5);
+        }
+        const stepSec = (60 / (tr.bpm || 128)) / 4;
         const barsCount = (tr.bars && tr.bars.length) ? tr.bars.length : 16;
         return (tr.leadIn || 2.0) + barsCount * 16 * stepSec + 1.2;
       }
 
-      window.registerFretstormTrack = function(track) {
+      window.registerFretstormTrack = function(track, fileName = '') {
         if (!track || !track.id || !Array.isArray(track.bars)) return;
         const existingIdx = tracks.findIndex(t => t.id === track.id);
-        const enriched = { ...track, duration: computeTrackDuration(track) };
+        const mergedTone = { ...(track.tone || {}), ...(track.preset || {}) };
+        const enriched = {
+          ...track,
+          tone: mergedTone,
+          hasPreset: !!track.preset,
+          hasPrebaked: !!track.prebakedChart,
+          fileName,
+          duration: computeTrackDuration(track)
+        };
         if (existingIdx !== -1) {
           tracks[existingIdx] = enriched;
           trackBufferCache.delete(track.id);
@@ -826,30 +829,97 @@
         renderSongList();
       };
 
-      // Consume tracks queued before main script ran
-      if (Array.isArray(window.FRETSTORM_TRACK_QUEUE)) {
-        window.FRETSTORM_TRACK_QUEUE.forEach(tr => window.registerFretstormTrack(tr));
-        window.FRETSTORM_TRACK_QUEUE.length = 0;
+      window.FRETSTORM_TRACK_QUEUE = window.FRETSTORM_TRACK_QUEUE || [];
+
+      function executeTrackScriptText(code, fileName = '') {
+        const beforeIds = new Set(tracks.map(t => t.id));
+        const prevReg = window.registerFretstormTrack;
+        window.registerFretstormTrack = (tr) => prevReg(tr, fileName);
+        try {
+          (new Function(code))();
+          while (window.FRETSTORM_TRACK_QUEUE.length > 0) {
+            const qTr = window.FRETSTORM_TRACK_QUEUE.shift();
+            prevReg(qTr, fileName);
+          }
+        } finally {
+          window.registerFretstormTrack = prevReg;
+        }
+        const added = tracks.find(t => !beforeIds.has(t.id));
+        if (added) selectedTrackId = added.id;
+      }
+
+      const MAX_NUMBERED_TRACKS = 100;
+
+      async function loadScriptFromUrl(url) {
+        const resp = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) return false;
+        const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+        if (ctype.includes('text/html')) return false;
+        const code = await resp.text();
+        if (!code || code.trim().startsWith('<')) return false;
+        executeTrackScriptText(code, url.split('/').pop());
+        return true;
+      }
+
+      // Automatically discovers ./music/track1.js, ./music/track2.js, ./music/track3.js ... until first 404
+      async function autoDiscoverMusicFolder() {
+        const statusEl = document.getElementById('folderStatus');
+        statusEl.innerHTML = 'Skanowanie <code>./music/track1.js</code>, <code>track2.js</code>…';
+
+        tracks.length = 0;
+        trackBufferCache.clear();
+        const loadedNames = [];
+
+        for (let i = 1; i <= MAX_NUMBERED_TRACKS; i++) {
+          const fname = `track${i}.js`;
+          const url = `./music/${fname}`;
+          try {
+            const ok = await loadScriptFromUrl(url);
+            if (!ok) break;
+            loadedNames.push(fname);
+          } catch {
+            break;
+          }
+        }
+
+        renderSongList();
+        if (loadedNames.length > 0) {
+          statusEl.innerHTML = `✅ Wykryto automatycznie (${loadedNames.length}): <code>${loadedNames.map(escapeHtml).join('</code>, <code>')}</code>`;
+        } else {
+          statusEl.innerHTML = `Brak plików <code>./music/track1.js</code>… (lub uruchomiono lokalnie przez <code>file://</code>). Wrzuć ponumerowane pliki <code>track1.js</code>, <code>track2.js</code>, <code>track3.js</code> do folderu <code>./music/</code>.`;
+        }
       }
 
       // =========================================================================
-      // 2. SCRIPT TRACK -> CHART BUILDER (EASY / MEDIUM / HARD)
+      // 2. SCRIPT TRACK -> CHART BUILDER (USES PREBAKED CHART WHEN AVAILABLE)
       // =========================================================================
       function buildChartFromScriptTrack(track, diff) {
-        const stepSec = (60 / track.bpm) / 4;
+        if (track.prebakedChart && Array.isArray(track.prebakedChart[diff]) && track.prebakedChart[diff].length > 0) {
+          return track.prebakedChart[diff].map((n, i) => ({
+            id: n.id || i + 1,
+            t: Number(n.t) || 0,
+            midi: n.midi || 64,
+            lanes: [...n.lanes],
+            dur: Number(n.dur) || 0,
+            star: !!n.star,
+            hit: false,
+            missed: false,
+            sustaining: false,
+            sustainDone: false
+          }));
+        }
+
+        const stepSec = (60 / (track.bpm || 128)) / 4;
         const leadIn = track.leadIn || 2.0;
         const maxLane = diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5;
 
         const out = [];
         let id = 1;
 
-        track.bars.forEach((bar, barIdx) => {
+        (track.bars || []).forEach((bar, barIdx) => {
           const barStart = leadIn + barIdx * 16 * stepSec;
-          const leadList = bar.lead || [];
-
-          leadList.forEach(ev => {
+          (bar.lead || []).forEach(ev => {
             const [step16, midi, durSteps, rawLanes, isStar] = ev;
-            // Filter density per difficulty
             if (diff === 'easy' && (step16 % 4 !== 0)) return;
             if (diff === 'medium' && (step16 % 2 !== 0)) return;
 
@@ -857,9 +927,7 @@
             const durSec = durSteps >= 5 ? (durSteps - 1) * stepSec : 0;
 
             let lanes = Array.isArray(rawLanes) ? [...rawLanes] : [Number(rawLanes) || 0];
-            if (diff === 'easy') {
-              lanes = [lanes[0] % maxLane];
-            } else if (diff === 'medium') {
+            if (diff === 'easy' || diff === 'medium') {
               lanes = [lanes[0] % maxLane];
             } else {
               lanes = [...new Set(lanes.map(l => Math.max(0, Math.min(4, l))))].sort((a, b) => a - b);
@@ -899,20 +967,20 @@
       }
 
       async function renderScriptTrackBuffer(track, sampleRate = 44100) {
-        const stepSec = (60 / track.bpm) / 4;
-        const beatSec = 60 / track.bpm;
+        const bpm = track.bpm || 132;
+        const stepSec = (60 / bpm) / 4;
+        const beatSec = 60 / bpm;
         const leadIn = track.leadIn || 2.0;
         const totalDur = computeTrackDuration(track);
         const off = new OfflineAudioContext(2, Math.ceil(sampleRate * totalDur), sampleRate);
 
-        const tone = track.tone || {};
+        const tone = { ...(track.tone || {}), ...(track.preset || {}) };
         const master = off.createGain();
         master.gain.value = 0.78;
         master.connect(off.destination);
 
-        // Lead Guitar Amp Bus (Distortion + Cabinet Lowpass + Subtle Stereo Delay)
         const leadShaper = off.createWaveShaper();
-        leadShaper.curve = makeDistortionCurve(tone.leadDrive || 130);
+        leadShaper.curve = makeDistortionCurve(tone.leadDrive || 135);
         const leadCab = off.createBiquadFilter();
         leadCab.type = 'lowpass';
         leadCab.frequency.value = tone.leadCutoff || 3100;
@@ -922,7 +990,7 @@
         const leadDelay = off.createDelay(0.5);
         leadDelay.delayTime.value = beatSec * 0.5;
         const leadDelayWet = off.createGain();
-        leadDelayWet.gain.value = 0.16;
+        leadDelayWet.gain.value = 0.15;
 
         leadShaper.connect(leadCab);
         leadCab.connect(leadGain);
@@ -931,25 +999,22 @@
         leadDelay.connect(leadDelayWet);
         leadDelayWet.connect(master);
 
-        // Rhythm Guitar Bus (Power Chords)
         const rhyShaper = off.createWaveShaper();
-        rhyShaper.curve = makeDistortionCurve(tone.rhythmDrive || 105);
+        rhyShaper.curve = makeDistortionCurve(tone.rhythmDrive || 110);
         const rhyCab = off.createBiquadFilter();
         rhyCab.type = 'lowpass';
-        rhyCab.frequency.value = tone.rhythmCutoff || 2100;
+        rhyCab.frequency.value = tone.rhythmCutoff || 2150;
         const rhyGain = off.createGain();
         rhyGain.gain.value = 0.28;
         rhyShaper.connect(rhyCab);
         rhyCab.connect(rhyGain);
         rhyGain.connect(master);
 
-        // White Noise Buffer for Drums
         const noiseLen = Math.floor(sampleRate * 0.7);
         const noiseBuf = off.createBuffer(1, noiseLen, sampleRate);
         const nd = noiseBuf.getChannelData(0);
         for (let i = 0; i < noiseLen; i++) nd[i] = Math.random() * 2 - 1;
 
-        // 4-Beat Drumstick Count-in before bar 0
         for (let c = 0; c < 4; c++) {
           const ct = leadIn - (4 - c) * beatSec;
           if (ct < 0.05) continue;
@@ -963,16 +1028,12 @@
           osc.start(ct); osc.stop(ct + 0.04);
         }
 
-        // Render every bar from track script
-        track.bars.forEach((bar, barIdx) => {
+        (track.bars || []).forEach((bar, barIdx) => {
           const barStart = leadIn + barIdx * 16 * stepSec;
-
-          // A. DRUMS
           const d = bar.drums || {};
+
           for (let s = 0; s < 16; s++) {
             const t = barStart + s * stepSec;
-
-            // Kick
             const kc = (d.kick || '')[s];
             if (kc === 'x' || kc === 'X') {
               const osc = off.createOscillator();
@@ -986,7 +1047,6 @@
               osc.start(t); osc.stop(t + 0.21);
             }
 
-            // Snare
             const sc = (d.snare || '')[s];
             if (sc === 'x' || sc === 'X') {
               const src = off.createBufferSource();
@@ -1011,7 +1071,6 @@
               body.start(t); body.stop(t + 0.11);
             }
 
-            // Hi-Hat
             const hc = (d.hat || '')[s];
             if (hc === 'x' || hc === 'X') {
               const src = off.createBufferSource();
@@ -1026,7 +1085,6 @@
               src.start(t); src.stop(t + 0.1);
             }
 
-            // Crash Cymbal
             const cc = (d.crash || '')[s];
             if (cc === 'x' || cc === 'X') {
               const src = off.createBufferSource();
@@ -1042,7 +1100,6 @@
             }
           }
 
-          // B. BASSLINE
           (bar.bass || []).forEach(([step16, midi, durSteps]) => {
             const t = barStart + step16 * stepSec;
             const dur = Math.max(0.08, (durSteps || 2) * stepSec * 0.92);
@@ -1052,14 +1109,13 @@
             osc.type = tone.bassWave || 'triangle';
             osc.frequency.setValueAtTime(midiToFreq(midi), t);
             lp.type = 'lowpass';
-            lp.frequency.value = 360;
+            lp.frequency.value = 380;
             g.gain.setValueAtTime(0.42, t);
             g.gain.exponentialRampToValueAtTime(0.001, t + dur);
             osc.connect(lp); lp.connect(g); g.connect(master);
             osc.start(t); osc.stop(t + dur + 0.02);
           });
 
-          // C. RHYTHM POWER CHORDS (Root + 5th + Octave)
           (bar.chords || []).forEach(([step16, rootMidi, durSteps]) => {
             const t = barStart + step16 * stepSec;
             const dur = Math.max(0.15, (durSteps || 8) * stepSec * 0.94);
@@ -1076,7 +1132,6 @@
             });
           });
 
-          // D. LEAD ELECTRIC GUITAR (exact synced melody for the 5 lanes)
           (bar.lead || []).forEach(([step16, midi, durSteps, lanes]) => {
             const t = barStart + step16 * stepSec;
             const dur = Math.max(0.16, (durSteps || 2) * stepSec * 0.95);
@@ -1087,12 +1142,11 @@
               const osc1 = off.createOscillator();
               const osc2 = off.createOscillator();
               const env = off.createGain();
-
               const f = midiToFreq(midi + semi);
               osc1.type = tone.leadWave || 'sawtooth';
               osc2.type = 'square';
               osc1.frequency.setValueAtTime(f, t);
-              osc2.frequency.setValueAtTime(f * 1.004, t); // Slight chorus detune for thick guitar lead
+              osc2.frequency.setValueAtTime(f * 1.004, t);
 
               const amp = (isChord ? 0.24 : 0.34) * (idx === 0 ? 1 : 0.72);
               env.gain.setValueAtTime(0.001, t);
@@ -1113,7 +1167,7 @@
       }
 
       // =========================================================================
-      // 4. AUDIO PLAYBACK & MULTI-FORMAT EXPORTER (WAV / OGG / MP3)
+      // 4. AUDIO PLAYBACK & EXPORTER (WAV / OGG / MP3)
       // =========================================================================
       let audioCtx = null;
       let songSource = null;
@@ -1125,9 +1179,7 @@
           const C = window.AudioContext || window.webkitAudioContext;
           audioCtx = new C();
         }
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         return audioCtx;
       }
 
@@ -1230,9 +1282,7 @@
           ? candidates.find(m => MediaRecorder.isTypeSupported(m))
           : null;
 
-        if (!mime) {
-          return { blob: encodeWavBlob(buffer, qualityPct), actualExt: 'wav' };
-        }
+        if (!mime) return { blob: encodeWavBlob(buffer, qualityPct), actualExt: 'wav' };
 
         const c = ensureAudio();
         const dest = c.createMediaStreamDestination();
@@ -1243,9 +1293,7 @@
         const chunks = [];
         const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: kbps * 1000 });
         rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-        const done = new Promise(resolve => {
-          rec.onstop = () => resolve(new Blob(chunks, { type: mime }));
-        });
+        const done = new Promise(resolve => { rec.onstop = () => resolve(new Blob(chunks, { type: mime })); });
 
         rec.start();
         src.start();
@@ -1256,7 +1304,7 @@
       }
 
       // =========================================================================
-      // 5. SONG LIST & HIGH SCORES
+      // 5. SONG LIST UI
       // =========================================================================
       function getBestScore(id, diff) {
         try { return Number(localStorage.getItem(`fretstorm_js_best_${id}_${diff}`) || 0); } catch { return 0; }
@@ -1273,8 +1321,8 @@
         if (tracks.length === 0) {
           listEl.innerHTML = `
             <div style="padding:14px; text-align:center; background:#0b1122; border:1px dashed #334155; border-radius:10px; color:#94a3b8; font-size:0.8rem;">
-              Nie znaleziono pliku <code>./music/track-test.js</code> ani <code>./track-test.js</code>.<br/>
-              Umieść plik <b>track-test.js</b> w folderze <b>./music/</b> albo kliknij <b>📥 Wczytaj skrypt .JS</b> powyżej.
+              Nie wykryto plików <code>track1.js</code>, <code>track2.js</code>… w folderze <code>./music/</code>.<br/>
+              Zmień nazwy swoich skryptów muzycznych na <code>track1.js</code>, <code>track2.js</code> itd. i wrzuć je do <code>./music/</code>.
             </div>`;
           return;
         }
@@ -1291,7 +1339,8 @@
                 <small>${escapeHtml(tr.artist || 'Script Track')} · ${tr.bpm} BPM · ${tr.bars.length} taktów · ${dur}</small>
               </div>
               <div class="song-badges">
-                <span class="tag script">SKRYPT .JS</span>
+                ${tr.hasPreset ? '<span class="tag preset">PRESET</span>' : ''}
+                <span class="tag script">${escapeHtml(tr.fileName || "./music/")}</span>
                 ${best > 0 ? `<span class="tag best">★ ${best.toLocaleString('pl-PL')}</span>` : ''}
               </div>
             </div>
@@ -1393,7 +1442,7 @@
       async function startSelectedTrack() {
         const tr = tracks.find(t => t.id === selectedTrackId);
         if (!tr) {
-          alert('Brak załadowanego tracku .js! Kliknij „📥 Wczytaj skrypt .JS” lub wrzuć track-test.js do ./music/.');
+          alert('Brak załadowanego tracku z folderu ./music/.');
           return;
         }
         stopPreview();
@@ -1401,7 +1450,7 @@
 
         const btn = document.getElementById('startSongBtn');
         const old = btn.textContent;
-        btn.textContent = '⏳ SYNTEZA AUDIO...';
+        btn.textContent = '⏳ ŁADOWANIE...';
         btn.disabled = true;
 
         try {
@@ -2025,10 +2074,11 @@
       }, { passive: false });
 
       // =========================================================================
-      // 10. UI, SCRIPT LOADER & EXPORT MODAL HANDLERS
+      // 10. UI & EXPORT HANDLERS
       // =========================================================================
       document.getElementById('diffSelect').addEventListener('change', e => {
         difficulty = e.target.value;
+        tracks.forEach(tr => { tr.duration = computeTrackDuration(tr); });
         renderSongList();
       });
 
@@ -2049,6 +2099,7 @@
         document.getElementById('offsetValLbl').textContent = `${audioOffsetMs > 0 ? '+' : ''}${audioOffsetMs} ms`;
       });
 
+      document.getElementById('rescanMusicBtn').addEventListener('click', autoDiscoverMusicFolder);
       document.getElementById('startSongBtn').addEventListener('click', startSelectedTrack);
 
       document.getElementById('previewTrackBtn').addEventListener('click', async () => {
@@ -2071,31 +2122,6 @@
         }
       });
 
-      // Load external .js track script file from disk
-      document.getElementById('loadJsTrackBtn').addEventListener('click', () => {
-        document.getElementById('jsTrackInput').click();
-      });
-      document.getElementById('jsTrackInput').addEventListener('change', async e => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        try {
-          const code = await file.text();
-          const beforeCount = tracks.length;
-          (new Function(code))();
-          if (tracks.length > beforeCount) {
-            selectedTrackId = tracks[tracks.length - 1].id;
-            renderSongList();
-            document.getElementById('folderStatus').innerHTML = `✅ Załadowano skrypt muzyczny <code>${escapeHtml(file.name)}</code>!`;
-          } else {
-            document.getElementById('folderStatus').innerHTML = `Skrypt <code>${escapeHtml(file.name)}</code> wczytany (zaktualizowano istniejący track).`;
-          }
-        } catch (err) {
-          alert('Błąd w pliku skryptowym tracku: ' + err.message);
-        }
-        e.target.value = '';
-      });
-
-      // Export Audio Modal
       function updateExportQualUI() {
         const pct = Math.max(10, Math.min(100, Number(document.getElementById('exportQualNum').value) || 90));
         document.getElementById('exportQualNum').value = pct;
@@ -2113,7 +2139,7 @@
 
       document.getElementById('openExportBtn').addEventListener('click', () => {
         const tr = tracks.find(t => t.id === selectedTrackId);
-        if (!tr) { alert('Najpierw załaduj track skryptowy .js.'); return; }
+        if (!tr) { alert('Brak wybranego utworu.'); return; }
         stopPreview();
         document.getElementById('exportTrackLabel').textContent = `Utwór: ${tr.title} (${tr.bpm} BPM)`;
         document.getElementById('exportNameInput').value = tr.id;
@@ -2146,7 +2172,7 @@
           if (format === 'wav') {
             blob = encodeWavBlob(buf, pct);
           } else {
-            statusEl.textContent = `Kodowanie strumienia ${format.toUpperCase()} (trwa w czasie rzeczywistym długości utworu)...`;
+            statusEl.textContent = `Kodowanie ${format.toUpperCase()} (trwa w czasie rzeczywistym długości utworu)...`;
             const res = await encodeCompressedStreamBlob(buf, format, pct);
             blob = res.blob;
             ext = res.actualExt;
@@ -2197,6 +2223,7 @@
       // Boot
       resizeCanvas();
       renderSongList();
+      autoDiscoverMusicFolder();
 
       let lastTs = performance.now();
       function mainLoop(ts) {
