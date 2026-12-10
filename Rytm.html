@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>FRETSTORM HERO · Auto track1.js / track2.js Loader</title>
+  <title>FRETSTORM HERO · 3D Abstract + Leaderboard</title>
   <style>
     :root {
       --bg-0: #05070e;
@@ -586,6 +586,129 @@
       .strum-bar-btn, .star-touch-btn { height: 44px; }
       .res-grid { grid-template-columns: repeat(2, 1fr); }
     }
+  
+    .menu-tabs {
+      display: flex;
+      gap: 6px;
+      background: #080d1a;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 900;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(168, 85, 247, 0.25));
+      color: #fff;
+      box-shadow: inset 0 0 0 1px var(--cyan);
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 11px; }
+    .tab-pane.active { display: flex; }
+
+    .nick-track-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
+    }
+    @media (max-width: 520px) {
+      .nick-track-row { grid-template-columns: 1fr; }
+    }
+
+    .song-item {
+      transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    }
+    .song-item.selected {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.13);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.16);
+    }
+    .row-play-btn {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #03150a;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .row-play-btn:hover { filter: brightness(1.1); }
+    .tag.selected-tag {
+      background: rgba(250, 204, 21, 0.22);
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    /* Leaderboard Table */
+    .lb-filters {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 520px) {
+      .lb-filters { grid-template-columns: 1fr 1fr; }
+    }
+    .lb-wrap {
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: #080d1a;
+    }
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+    }
+    .lb-table th {
+      position: sticky;
+      top: 0;
+      background: #111a31;
+      color: var(--muted);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .lb-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid rgba(100, 130, 210, 0.12);
+      color: #e2e8f0;
+    }
+    .lb-table tr:last-child td { border-bottom: none; }
+    .lb-rank { font-weight: 900; font-family: 'JetBrains Mono', monospace; width: 34px; }
+    .lb-rank.r1 { color: #facc15; }
+    .lb-rank.r2 { color: #e2e8f0; }
+    .lb-rank.r3 { color: #fb923c; }
+    .lb-score { font-family: 'JetBrains Mono', monospace; font-weight: 900; color: var(--gold); }
+    .lb-empty {
+      padding: 24px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .overlay {
+      background: rgba(5, 8, 17, 0.74);
+      backdrop-filter: blur(5px);
+    }
+
   </style>
 </head>
 <body>
@@ -639,64 +762,135 @@
     </footer>
   </div>
 
-  <!-- SONG SELECT MENU -->
+  <!-- Hidden local JS track loader fallback -->
+  <input type="file" id="jsTrackInput" accept=".js,text/javascript" multiple style="display:none" />
+
+  <!-- SONG SELECT & LEADERBOARD MENU -->
   <div class="overlay active" id="menuOverlay">
     <div class="modal">
       <div class="modal-head">
         <div class="modal-title">🎸 FRETSTORM HERO</div>
-        <span class="tag" id="controlModeTag">TRYB: 1-5 + STRZAŁKI ↑/↓</span>
-      </div>
-
-      <div class="how-banner">
-        <b>Sterowanie:</b> Trzymaj klawisze progów <b>1, 2, 3, 4, 5</b> pod kolor lecących nut, a na linii uderzenia <b>kliknij strzałkę ▲ lub ▼</b> w rytm! Nowe utwory wrzucasz do folderu <code>./music/</code> jako <code>track1.js</code>, <code>track2.js</code>, <code>track3.js</code>… — gra wykrywa je automatycznie bez <code>manifest.json</code> i bez edycji pliku HTML.
-      </div>
-
-      <div class="settings-grid">
-        <div class="set-box">
-          <label><span>Trudność</span></label>
-          <select id="diffSelect">
-            <option value="easy">EASY (3 progi: 1–3)</option>
-            <option value="medium" selected>MEDIUM (4 progi: 1–4)</option>
-            <option value="hard">HARD / EXPERT (5 progów + akordy)</option>
-          </select>
-        </div>
-
-        <div class="set-box">
-          <label><span>Tryb aktywacji</span></label>
-          <select id="strumModeSelect">
-            <option value="strum" selected>Klasyczny: 1–5 + Strzałki ↑/↓</option>
-            <option value="tap">Szybki: Bezpośrednio 1–5</option>
-          </select>
-        </div>
-
-        <div class="set-box">
-          <label><span>Prędkość toru</span><b id="speedValLbl">1.0x</b></label>
-          <input type="range" id="speedSlider" min="0.7" max="1.8" step="0.1" value="1.0" />
-        </div>
-
-        <div class="set-box">
-          <label><span>Kalibracja audio</span><b id="offsetValLbl">0 ms</b></label>
-          <input type="range" id="offsetSlider" min="-150" max="150" step="5" value="0" />
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="mini-btn active" id="bg3dToggleBtn" title="Włącz/wyłącz abstrakcyjne tło 3D">🧊 TŁO 3D: WŁ</button>
+          <span class="tag" id="controlModeTag">TRYB: 1-5 + STRZAŁKI ↑/↓</span>
         </div>
       </div>
 
-      <div class="song-toolbar">
-        <span class="song-toolbar-title">Automatyczna lista ./music/track1.js, track2.js…</span>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="mini-btn" id="rescanMusicBtn">🔄 Odśwież ./music/</button>
-          <button type="button" class="mini-btn" id="previewTrackBtn">🔊 Odsłuchaj</button>
+      <div class="menu-tabs">
+        <button type="button" class="tab-btn active" id="tabTracksBtn">🎵 WYBÓR UTWORU</button>
+        <button type="button" class="tab-btn" id="tabLbBtn">🏆 LEADERBOARD (RANKING)</button>
+      </div>
+
+      <!-- TAB 1: TRACKS & SETTINGS -->
+      <div class="tab-pane active" id="paneTracks">
+        <div class="how-banner">
+          <b>Sterowanie:</b> Trzymaj klawisze progów <b>1–5</b> pod kolor nut, a na linii uderzenia <b>kliknij strzałkę ▲ lub ▼</b> w rytm! Wybierz utwór z listy lub rozwijanego menu (pliki <code>./music/track1.js</code>, <code>track2.js</code>… ładują się automatycznie).
+        </div>
+
+        <div class="nick-track-row">
+          <div class="set-box">
+            <label><span>Twój Nick (do rankingu)</span></label>
+            <input type="text" id="playerNickInput" maxlength="16" placeholder="GRACZ" value="GRACZ" />
+          </div>
+          <div class="set-box">
+            <label><span>Wybrany utwór (szybki wybór)</span></label>
+            <select id="trackSelectDropdown">
+              <option value="">— Brak załadowanych utworów —</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="set-box">
+            <label><span>Trudność</span></label>
+            <select id="diffSelect">
+              <option value="easy">EASY (3 progi: 1–3)</option>
+              <option value="medium" selected>MEDIUM (4 progi: 1–4)</option>
+              <option value="hard">HARD / EXPERT (5 progów + akordy)</option>
+            </select>
+          </div>
+
+          <div class="set-box">
+            <label><span>Tryb aktywacji</span></label>
+            <select id="strumModeSelect">
+              <option value="strum" selected>Klasyczny: 1–5 + Strzałki ↑/↓</option>
+              <option value="tap">Szybki: Bezpośrednio 1–5</option>
+            </select>
+          </div>
+
+          <div class="set-box">
+            <label><span>Prędkość toru</span><b id="speedValLbl">1.0x</b></label>
+            <input type="range" id="speedSlider" min="0.7" max="1.8" step="0.1" value="1.0" />
+          </div>
+
+          <div class="set-box">
+            <label><span>Kalibracja audio</span><b id="offsetValLbl">0 ms</b></label>
+            <input type="range" id="offsetSlider" min="-150" max="150" step="5" value="0" />
+          </div>
+        </div>
+
+        <div class="song-toolbar">
+          <span class="song-toolbar-title">Lista utworów (kliknij, aby wybrać lub ▶ aby zagrać)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="mini-btn" id="rescanMusicBtn">🔄 Odśwież ./music/</button>
+            <button type="button" class="mini-btn" id="loadJsFileBtn">📥 Wczytaj .JS</button>
+            <button type="button" class="mini-btn" id="previewTrackBtn">🔊 Odsłuchaj</button>
+          </div>
+        </div>
+
+        <div class="song-list" id="songList"></div>
+
+        <div class="folder-status" id="folderStatus">
+          Skanowanie folderu <code>./music/</code>...
+        </div>
+
+        <div class="cta-row">
+          <button type="button" class="play-cta" id="startSongBtn">▶ ZAGRAJ WYBRANY UTWÓR</button>
+          <button type="button" class="sec-cta export-btn" id="openExportBtn">💾 Eksportuj Audio (WAV / OGG / MP3)</button>
         </div>
       </div>
 
-      <div class="song-list" id="songList"></div>
+      <!-- TAB 2: LEADERBOARD -->
+      <div class="tab-pane" id="paneLb">
+        <div class="lb-filters">
+          <div class="set-box">
+            <label><span>Filtr utworu</span></label>
+            <select id="lbTrackFilter">
+              <option value="all">Wszystkie utwory</option>
+            </select>
+          </div>
+          <div class="set-box">
+            <label><span>Trudność</span></label>
+            <select id="lbDiffFilter">
+              <option value="all">Wszystkie</option>
+              <option value="easy">EASY</option>
+              <option value="medium">MEDIUM</option>
+              <option value="hard">HARD</option>
+            </select>
+          </div>
+          <button type="button" class="sec-cta" id="clearLbBtn" style="padding:10px 12px; font-size:0.74rem;">🗑 Wyczyść</button>
+        </div>
 
-      <div class="folder-status" id="folderStatus">
-        Skanowanie folderu <code>./music/</code>...
-      </div>
+        <div class="lb-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Gracz</th>
+                <th>Utwór</th>
+                <th>Poz.</th>
+                <th>Wynik</th>
+                <th>Celność</th>
+                <th>Ocena</th>
+              </tr>
+            </thead>
+            <tbody id="lbTableBody"></tbody>
+          </table>
+        </div>
 
-      <div class="cta-row">
-        <button type="button" class="play-cta" id="startSongBtn">▶ ZAGRAJ TRACK</button>
-        <button type="button" class="sec-cta export-btn" id="openExportBtn">💾 Eksportuj Audio (WAV / OGG / MP3)</button>
+        <div class="cta-row">
+          <button type="button" class="play-cta" id="lbBackToTracksBtn">🎵 WRÓĆ DO WYBORU UTWORU</button>
+        </div>
       </div>
     </div>
   </div>
@@ -765,9 +959,11 @@
         <div class="res-cell"><span>GREAT / GOOD</span><b style="color:#facc15" id="resGood">0</b></div>
         <div class="res-cell"><span>MISS / BŁĘDY</span><b style="color:#fb7185" id="resMiss">0</b></div>
       </div>
+      <div id="resLbNote" style="font-size:0.76rem; color:var(--cyan); font-weight:800;"></div>
       <div class="cta-row">
         <button type="button" class="play-cta" id="playAgainBtn">↻ ZAGRAJ PONOWNIE</button>
-        <button type="button" class="sec-cta" id="resMenuBtn">☰ LISTA UTWORÓW</button>
+        <button type="button" class="sec-cta" id="resLbBtn">🏆 RANKING</button>
+        <button type="button" class="sec-cta" id="resMenuBtn">☰ UTWORY</button>
       </div>
     </div>
   </div>
@@ -1316,43 +1512,159 @@
         return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
       }
 
+      // Leaderboard storage
+      const LB_KEY = 'fretstorm_leaderboard_v1';
+      let bg3dEnabled = true;
+
+      function getPlayerNick() {
+        const inp = document.getElementById('playerNickInput');
+        const val = (inp ? inp.value : '').trim();
+        return val || 'GRACZ';
+      }
+
+      function loadLeaderboard() {
+        try {
+          const raw = localStorage.getItem(LB_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch { return []; }
+      }
+
+      function saveLeaderboardEntry(entry) {
+        const list = loadLeaderboard();
+        list.push(entry);
+        list.sort((a, b) => b.score - a.score || b.acc - a.acc);
+        const trimmed = list.slice(0, 60);
+        try { localStorage.setItem(LB_KEY, JSON.stringify(trimmed)); } catch {}
+        const pos = trimmed.findIndex(e => e.ts === entry.ts) + 1;
+        return pos;
+      }
+
+      function syncLeaderboardTrackFilter() {
+        const sel = document.getElementById('lbTrackFilter');
+        if (!sel) return;
+        const prev = sel.value || 'all';
+        const seen = new Map();
+        tracks.forEach(t => seen.set(t.id, t.title));
+        loadLeaderboard().forEach(e => { if (!seen.has(e.trackId)) seen.set(e.trackId, e.trackTitle); });
+
+        sel.innerHTML = '<option value="all">Wszystkie utwory</option>' +
+          Array.from(seen.entries()).map(([id, title]) =>
+            `<option value="${escapeHtml(id)}">${escapeHtml(title)}</option>`
+          ).join('');
+        sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'all';
+      }
+
+      function renderLeaderboard() {
+        syncLeaderboardTrackFilter();
+        const tFilter = document.getElementById('lbTrackFilter').value;
+        const dFilter = document.getElementById('lbDiffFilter').value;
+        const tbody = document.getElementById('lbTableBody');
+
+        let rows = loadLeaderboard();
+        if (tFilter !== 'all') rows = rows.filter(r => r.trackId === tFilter);
+        if (dFilter !== 'all') rows = rows.filter(r => r.diff === dFilter);
+        rows.sort((a, b) => b.score - a.score || b.acc - a.acc);
+        rows = rows.slice(0, 20);
+
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="lb-empty">Brak zapisanych wyników dla wybranego filtra. Zagraj utwór, aby trafić na tablicę!</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+          const rClass = idx === 0 ? 'r1' : idx === 1 ? 'r2' : idx === 2 ? 'r3' : '';
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+          return `
+            <tr>
+              <td class="lb-rank ${rClass}">${medal}</td>
+              <td><b>${escapeHtml(r.nick)}</b></td>
+              <td>${escapeHtml(r.trackTitle)}</td>
+              <td><span class="tag">${escapeHtml((r.diff || '').toUpperCase())}</span></td>
+              <td class="lb-score">${Number(r.score).toLocaleString('pl-PL')}</td>
+              <td style="color:#4ade80; font-weight:800;">${r.acc}%</td>
+              <td style="color:#facc15; font-weight:900;">${escapeHtml(r.grade)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function switchMenuTab(tab) {
+        const isTracks = tab === 'tracks';
+        document.getElementById('tabTracksBtn').classList.toggle('active', isTracks);
+        document.getElementById('tabLbBtn').classList.toggle('active', !isTracks);
+        document.getElementById('paneTracks').classList.toggle('active', isTracks);
+        document.getElementById('paneLb').classList.toggle('active', !isTracks);
+        if (!isTracks) renderLeaderboard();
+      }
+
       function renderSongList() {
         const listEl = document.getElementById('songList');
+        const dd = document.getElementById('trackSelectDropdown');
+        const startBtn = document.getElementById('startSongBtn');
+
         if (tracks.length === 0) {
+          dd.innerHTML = '<option value="">— Brak utworów w ./music/ —</option>';
+          startBtn.textContent = '▶ ZAGRAJ WYBRANY UTWÓR';
           listEl.innerHTML = `
             <div style="padding:14px; text-align:center; background:#0b1122; border:1px dashed #334155; border-radius:10px; color:#94a3b8; font-size:0.8rem;">
               Nie wykryto plików <code>track1.js</code>, <code>track2.js</code>… w folderze <code>./music/</code>.<br/>
-              Zmień nazwy swoich skryptów muzycznych na <code>track1.js</code>, <code>track2.js</code> itd. i wrzuć je do <code>./music/</code>.
+              Wrzuć je do <code>./music/</code> albo kliknij <b>📥 Wczytaj .JS</b> powyżej, aby załadować track z dysku.
             </div>`;
+          syncLeaderboardTrackFilter();
           return;
         }
 
         if (!tracks.some(t => t.id === selectedTrackId)) selectedTrackId = tracks[0].id;
 
+        // Sync dropdown
+        dd.innerHTML = tracks.map((tr, idx) =>
+          `<option value="${escapeHtml(tr.id)}">${idx + 1}. ${escapeHtml(tr.title)} (${tr.bpm} BPM)</option>`
+        ).join('');
+        dd.value = selectedTrackId;
+
+        const selTrack = tracks.find(t => t.id === selectedTrackId);
+        if (selTrack) startBtn.textContent = `▶ ZAGRAJ: ${selTrack.title.toUpperCase()}`;
+
         listEl.innerHTML = tracks.map(tr => {
+          const isSel = tr.id === selectedTrackId;
           const best = getBestScore(tr.id, difficulty);
           const dur = `${Math.floor(tr.duration / 60)}:${String(Math.floor(tr.duration % 60)).padStart(2, '0')}`;
           return `
-            <div class="song-item ${tr.id === selectedTrackId ? 'selected' : ''}" data-tid="${tr.id}">
+            <div class="song-item ${isSel ? 'selected' : ''}" data-tid="${tr.id}">
               <div class="song-meta">
                 <b>${escapeHtml(tr.title)}</b>
                 <small>${escapeHtml(tr.artist || 'Script Track')} · ${tr.bpm} BPM · ${tr.bars.length} taktów · ${dur}</small>
               </div>
               <div class="song-badges">
+                ${isSel ? '<span class="tag selected-tag">✓ WYBRANY</span>' : ''}
                 ${tr.hasPreset ? '<span class="tag preset">PRESET</span>' : ''}
                 <span class="tag script">${escapeHtml(tr.fileName || "./music/")}</span>
                 ${best > 0 ? `<span class="tag best">★ ${best.toLocaleString('pl-PL')}</span>` : ''}
+                <button type="button" class="row-play-btn" data-play-tid="${tr.id}">▶ GRAJ</button>
               </div>
             </div>
           `;
         }).join('');
 
         listEl.querySelectorAll('.song-item').forEach(el => {
-          el.addEventListener('click', () => {
+          el.addEventListener('click', e => {
+            if (e.target.closest('.row-play-btn')) return;
             selectedTrackId = el.dataset.tid;
             renderSongList();
           });
         });
+
+        listEl.querySelectorAll('.row-play-btn').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            selectedTrackId = btn.dataset.playTid;
+            renderSongList();
+            startSelectedTrack();
+          });
+        });
+
+        syncLeaderboardTrackFilter();
       }
 
       // =========================================================================
@@ -1524,9 +1836,23 @@
         const acc = total === 0 ? 100 : Math.round(((counts.perfect + counts.great * 0.8 + counts.good * 0.5) / total) * 100);
         const finalScore = Math.floor(score);
 
-        if (!failed && activeTrack) {
-          const prev = getBestScore(activeTrack.id, difficulty);
-          if (finalScore > prev) setBestScore(activeTrack.id, difficulty, finalScore);
+        let lbPos = 0;
+        if (activeTrack && finalScore > 0) {
+          if (!failed) {
+            const prev = getBestScore(activeTrack.id, difficulty);
+            if (finalScore > prev) setBestScore(activeTrack.id, difficulty, finalScore);
+          }
+          lbPos = saveLeaderboardEntry({
+            ts: Date.now(),
+            nick: getPlayerNick(),
+            trackId: activeTrack.id,
+            trackTitle: activeTrack.title,
+            diff: difficulty,
+            score: finalScore,
+            acc,
+            maxCombo,
+            grade: failed ? 'F' : (acc >= 98 && counts.miss === 0 ? 'S+' : acc >= 93 ? 'S' : acc >= 85 ? 'A' : acc >= 75 ? 'B' : acc >= 60 ? 'C' : 'D')
+          });
         }
 
         let grade = 'D';
@@ -1549,7 +1875,14 @@
         document.getElementById('resGood').textContent = counts.great + counts.good;
         document.getElementById('resMiss').textContent = counts.miss + counts.overstrum;
 
+        const lbNoteEl = document.getElementById('resLbNote');
+        if (lbNoteEl) {
+          lbNoteEl.textContent = lbPos > 0
+            ? `🏆 Zapisano wynik (${getPlayerNick()}) — miejsce #${lbPos} w globalnym rankingu!`
+            : '';
+        }
         renderSongList();
+        renderLeaderboard();
         document.getElementById('resultsOverlay').classList.add('active');
       }
 
@@ -1731,6 +2064,132 @@
         return projectPoint(normX, p);
       }
 
+      // =========================================================================
+      // 8A. SIMPLE ABSTRACT 3D BACKGROUND ENGINE (PURE CANVAS 3D PROJECTION)
+      // =========================================================================
+      let bgTime = 0;
+      const bgStars = Array.from({ length: 75 }, () => ({
+        x: (Math.random() - 0.5) * 24,
+        y: (Math.random() - 0.5) * 14,
+        z: Math.random() * 24 + 1
+      }));
+
+      // Unit 3D shapes: octahedron & cube vertices + edges
+      const SHAPE_DEFS = [
+        {
+          verts: [[0,1.2,0],[0,-1.2,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]],
+          edges: [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]]
+        },
+        {
+          verts: [[-0.8,-0.8,-0.8],[0.8,-0.8,-0.8],[0.8,0.8,-0.8],[-0.8,0.8,-0.8],[-0.8,-0.8,0.8],[0.8,-0.8,0.8],[0.8,0.8,0.8],[-0.8,0.8,0.8]],
+          edges: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
+        }
+      ];
+
+      const bgShapes = [
+        { def: 0, x: -5.4, y: -1.8, z: 9.5, s: 1.55, rx: 0.4, ry: 0.6, rz: 0.2, col: '#a855f7' },
+        { def: 1, x:  5.4, y: -1.6, z: 10.0, s: 1.35, rx: 0.5, ry: -0.45, rz: 0.3, col: '#38bdf8' },
+        { def: 0, x: -4.2, y:  2.2, z: 12.5, s: 1.25, rx: -0.35, ry: 0.55, rz: -0.2, col: '#f472b6' },
+        { def: 1, x:  4.4, y:  2.0, z: 13.0, s: 1.15, rx: 0.3, ry: 0.7, rz: -0.4, col: '#22c55e' },
+        { def: 0, x:  0.0, y: -3.4, z: 14.0, s: 1.85, rx: 0.25, ry: 0.5, rz: 0.15, col: '#facc15' }
+      ];
+
+      function renderAbstract3DBackground(w, h, beatPulse) {
+        if (!bg3dEnabled) return;
+        const cx = w / 2;
+        const cy = h * 0.44;
+        const fov = Math.min(w, h) * 0.72;
+        const speedMult = starActive ? 2.4 : (gameState === 'playing' ? 1.35 : 0.75);
+
+        ctx.save();
+
+        // 1. 3D Warp Starfield
+        for (const st of bgStars) {
+          st.z -= 0.045 * speedMult;
+          if (st.z <= 0.6) {
+            st.x = (Math.random() - 0.5) * 24;
+            st.y = (Math.random() - 0.5) * 14;
+            st.z = 24;
+          }
+          const sx = cx + (st.x / st.z) * fov;
+          const sy = cy + (st.y / st.z) * fov;
+          if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) continue;
+          const r = Math.max(0.8, (1 - st.z / 24) * 2.8);
+          ctx.fillStyle = starActive
+            ? `rgba(125, 211, 252, ${0.25 + (1 - st.z / 24) * 0.75})`
+            : `rgba(199, 210, 254, ${0.15 + (1 - st.z / 24) * 0.65})`;
+          ctx.fillRect(sx, sy, r, r);
+        }
+
+        // 2. 3D Abstract Tunnel Rings pulsing to the beat
+        const ringCount = 6;
+        for (let i = 0; i < ringCount; i++) {
+          const rz = ((i * 4 - (bgTime * 2.8 * speedMult)) % 24 + 24) % 24 + 1.5;
+          const rad = (5.2 / rz) * fov * (1 + beatPulse * 0.08);
+          const alpha = Math.max(0, Math.min(0.32, (1 - rz / 25) * 0.34));
+          ctx.beginPath();
+          const sides = 6;
+          const rotOff = bgTime * 0.35 + i * 0.4;
+          for (let k = 0; k <= sides; k++) {
+            const ang = rotOff + (k / sides) * Math.PI * 2;
+            const px = cx + Math.cos(ang) * rad;
+            const py = cy + Math.sin(ang) * rad * 0.72;
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = starActive
+            ? `rgba(34, 211, 238, ${alpha * 1.4})`
+            : `rgba(139, 92, 246, ${alpha})`;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+
+        // 3. 3D Rotating Wireframe Polyhedra (left/right & top of stage)
+        const pulseScale = 1 + beatPulse * 0.22;
+        bgShapes.forEach((sh, idx) => {
+          const def = SHAPE_DEFS[sh.def];
+          const ax = bgTime * sh.rx * speedMult + idx;
+          const ay = bgTime * sh.ry * speedMult + idx * 0.7;
+          const az = bgTime * sh.rz * speedMult;
+
+          const cosX = Math.cos(ax), sinX = Math.sin(ax);
+          const cosY = Math.cos(ay), sinY = Math.sin(ay);
+          const cosZ = Math.cos(az), sinZ = Math.sin(az);
+
+          const floatY = sh.y + Math.sin(bgTime * 1.3 + idx * 1.7) * 0.45;
+          const projected = def.verts.map(([vx, vy, vz]) => {
+            let x = vx * sh.s * pulseScale;
+            let y = vy * sh.s * pulseScale;
+            let z = vz * sh.s * pulseScale;
+
+            // Rotate X
+            let y1 = y * cosX - z * sinX;
+            let z1 = y * sinX + z * cosX;
+            // Rotate Y
+            let x2 = x * cosY + z1 * sinY;
+            let z2 = -x * sinY + z1 * cosY;
+            // Rotate Z
+            let x3 = x2 * cosZ - y1 * sinZ;
+            let y3 = x2 * sinZ + y1 * cosZ;
+
+            const wz = Math.max(1.5, z2 + sh.z);
+            return [cx + ((x3 + sh.x) / wz) * fov, cy + ((y3 + floatY) / wz) * fov];
+          });
+
+          ctx.strokeStyle = starActive ? '#22d3ee' : sh.col;
+          ctx.globalAlpha = 0.42 + beatPulse * 0.28;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          def.edges.forEach(([a, b]) => {
+            ctx.moveTo(projected[a][0], projected[a][1]);
+            ctx.lineTo(projected[b][0], projected[b][1]);
+          });
+          ctx.stroke();
+        });
+
+        ctx.restore();
+      }
+
       function renderFrame() {
         const { w, h, cx, yTop, yHit, wTop, wBot } = getHighwayMetrics();
 
@@ -1741,13 +2200,18 @@
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, w, h);
 
+        const bgBeat = activeTrack && gameState === 'playing'
+          ? Math.max(0, 1 - ((songTime * (activeTrack.bpm / 60)) % 1) * 2.5)
+          : (0.15 + 0.15 * Math.sin(bgTime * 2.5));
+        renderAbstract3DBackground(w, h, bgBeat);
+
         ctx.save();
         if (missShake > 0) ctx.translate((Math.random() - 0.5) * 10, 0);
 
         const hGrad = ctx.createLinearGradient(0, yTop, 0, h);
-        hGrad.addColorStop(0, '#0a0f1f');
-        hGrad.addColorStop(0.5, '#121930');
-        hGrad.addColorStop(1, '#0b1020');
+        hGrad.addColorStop(0, 'rgba(10, 15, 31, 0.86)');
+        hGrad.addColorStop(0.5, 'rgba(18, 25, 48, 0.90)');
+        hGrad.addColorStop(1, 'rgba(11, 16, 32, 0.94)');
 
         const botExtX = (wBot / 2) * 1.12;
         ctx.beginPath();
@@ -1933,6 +2397,7 @@
       }
 
       function update(dt) {
+        bgTime += dt;
         if (strumPulse > 0) strumPulse = Math.max(0, strumPulse - dt * 6);
         if (missShake > 0) missShake = Math.max(0, missShake - dt);
         if (judgeText.timer > 0) judgeText.timer = Math.max(0, judgeText.timer - dt);
@@ -2023,6 +2488,21 @@
         const i2 = LANE_ALT.indexOf(e.code);
         const lane = i1 !== -1 ? i1 : i2;
         if (lane !== -1) { setFret(lane, true); return; }
+
+        if (gameState === 'menu' && document.getElementById('paneTracks').classList.contains('active')) {
+          if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+          if ((e.code === 'ArrowDown' || e.code === 'ArrowUp') && tracks.length > 0) {
+            const idx = tracks.findIndex(t => t.id === selectedTrackId);
+            const nextIdx = (idx + (e.code === 'ArrowDown' ? 1 : -1) + tracks.length) % tracks.length;
+            selectedTrackId = tracks[nextIdx].id;
+            renderSongList();
+            return;
+          }
+          if (e.code === 'Enter' && tracks.length > 0) {
+            startSelectedTrack();
+            return;
+          }
+        }
 
         if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Enter') {
           if (gameState === 'playing') triggerStrum();
@@ -2220,6 +2700,69 @@
         setTimeout(resizeCanvas, 30);
       });
 
+
+      // Nickname persistence
+      const nickInput = document.getElementById('playerNickInput');
+      try {
+        const savedNick = localStorage.getItem('fretstorm_nick');
+        if (savedNick) nickInput.value = savedNick;
+      } catch {}
+      nickInput.addEventListener('input', () => {
+        try { localStorage.setItem('fretstorm_nick', nickInput.value.trim() || 'GRACZ'); } catch {}
+      });
+
+      // Dropdown track selector sync
+      document.getElementById('trackSelectDropdown').addEventListener('change', e => {
+        if (e.target.value) {
+          selectedTrackId = e.target.value;
+          renderSongList();
+        }
+      });
+
+      // Menu tabs & Leaderboard controls
+      document.getElementById('tabTracksBtn').addEventListener('click', () => switchMenuTab('tracks'));
+      document.getElementById('tabLbBtn').addEventListener('click', () => switchMenuTab('lb'));
+      document.getElementById('lbBackToTracksBtn').addEventListener('click', () => switchMenuTab('tracks'));
+      document.getElementById('lbTrackFilter').addEventListener('change', renderLeaderboard);
+      document.getElementById('lbDiffFilter').addEventListener('change', renderLeaderboard);
+      document.getElementById('clearLbBtn').addEventListener('click', () => {
+        if (confirm('Czy na pewno wyczyścić całą tablicę wyników?')) {
+          try { localStorage.removeItem(LB_KEY); } catch {}
+          renderLeaderboard();
+        }
+      });
+      document.getElementById('resLbBtn').addEventListener('click', () => {
+        openMenu();
+        switchMenuTab('lb');
+      });
+
+      // 3D Abstract Background Toggle
+      document.getElementById('bg3dToggleBtn').addEventListener('click', e => {
+        bg3dEnabled = !bg3dEnabled;
+        e.currentTarget.classList.toggle('active', bg3dEnabled);
+        e.currentTarget.textContent = bg3dEnabled ? '🧊 TŁO 3D: WŁ' : '🧊 TŁO 3D: WYŁ';
+      });
+
+      // Local .js track loader fallback (useful on file://)
+      document.getElementById('loadJsFileBtn').addEventListener('click', () => {
+        document.getElementById('jsTrackInput').click();
+      });
+      document.getElementById('jsTrackInput').addEventListener('change', async e => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        for (const f of files) {
+          try {
+            const code = await f.text();
+            executeTrackScriptText(code, f.name);
+          } catch (err) {
+            alert(`Błąd w pliku ${f.name}: ${err.message}`);
+          }
+        }
+        renderSongList();
+        document.getElementById('folderStatus').innerHTML = `✅ Dodano lokalnie (${files.length}): <code>${files.map(f => escapeHtml(f.name)).join('</code>, <code>')}</code>`;
+        e.target.value = '';
+      });
+
       // Boot
       resizeCanvas();
       renderSongList();
@@ -2237,4 +2780,4 @@
     })();
   </script>
 </body>
-</html>
+        </html>
