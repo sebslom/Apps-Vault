@@ -1045,19 +1045,54 @@
       }
 
       const MAX_NUMBERED_TRACKS = 100;
+      const NAMED_FALLBACKS = ['track-test.js', 'track-metal.js'];
 
-      async function loadScriptFromUrl(url) {
-        const resp = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!resp.ok) return false;
-        const ctype = (resp.headers.get('content-type') || '').toLowerCase();
-        if (ctype.includes('text/html')) return false;
-        const code = await resp.text();
-        if (!code || code.trim().startsWith('<')) return false;
-        executeTrackScriptText(code, url.split('/').pop());
-        return true;
+      function loadScriptViaTag(url, fileName) {
+        return new Promise((resolve) => {
+          const beforeIds = new Set(tracks.map(t => t.id));
+          const prevReg = window.registerFretstormTrack;
+          window.registerFretstormTrack = (tr) => prevReg(tr, fileName);
+
+          const s = document.createElement('script');
+          s.src = url;
+          s.async = false;
+          const cleanup = (ok) => {
+            while (window.FRETSTORM_TRACK_QUEUE.length > 0) {
+              prevReg(window.FRETSTORM_TRACK_QUEUE.shift(), fileName);
+            }
+            window.registerFretstormTrack = prevReg;
+            s.remove();
+            const added = tracks.find(t => !beforeIds.has(t.id));
+            if (added && !selectedTrackId) selectedTrackId = added.id;
+            resolve(ok || !!added);
+          };
+          s.onload = () => cleanup(true);
+          s.onerror = () => cleanup(false);
+          document.head.appendChild(s);
+        });
       }
 
-      // Automatically discovers ./music/track1.js, ./music/track2.js, ./music/track3.js ... until first 404
+      async function loadScriptFromUrl(url) {
+        const fileName = url.split('/').pop();
+        // On file:// protocol fetch() is blocked by browser CORS -> use <script> tag directly
+        if (location.protocol === 'file:') {
+          return await loadScriptViaTag(url, fileName);
+        }
+        try {
+          const resp = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!resp.ok) return false;
+          const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+          if (ctype.includes('text/html')) return false;
+          const code = await resp.text();
+          if (!code || code.trim().startsWith('<')) return false;
+          executeTrackScriptText(code, fileName);
+          return true;
+        } catch {
+          return await loadScriptViaTag(url, fileName);
+        }
+      }
+
+      // Automatically discovers ./music/track1.js, track2.js... AND also checks track-test.js / track-metal.js
       async function autoDiscoverMusicFolder() {
         const statusEl = document.getElementById('folderStatus');
         statusEl.innerHTML = 'Skanowanie <code>./music/track1.js</code>, <code>track2.js</code>…';
@@ -1066,23 +1101,27 @@
         trackBufferCache.clear();
         const loadedNames = [];
 
+        // 1. Numbered tracks: ./music/track1.js, track2.js, track3.js...
         for (let i = 1; i <= MAX_NUMBERED_TRACKS; i++) {
           const fname = `track${i}.js`;
-          const url = `./music/${fname}`;
-          try {
-            const ok = await loadScriptFromUrl(url);
-            if (!ok) break;
-            loadedNames.push(fname);
-          } catch {
-            break;
-          }
+          const ok = await loadScriptFromUrl(`./music/${fname}`);
+          if (!ok) break;
+          loadedNames.push(fname);
+        }
+
+        // 2. Also check named tracks (track-test.js, track-metal.js) in ./music/ or next to HTML
+        for (const fname of NAMED_FALLBACKS) {
+          if (loadedNames.includes(fname)) continue;
+          let ok = await loadScriptFromUrl(`./music/${fname}`);
+          if (!ok) ok = await loadScriptFromUrl(`./${fname}`);
+          if (ok) loadedNames.push(fname);
         }
 
         renderSongList();
         if (loadedNames.length > 0) {
           statusEl.innerHTML = `✅ Wykryto automatycznie (${loadedNames.length}): <code>${loadedNames.map(escapeHtml).join('</code>, <code>')}</code>`;
         } else {
-          statusEl.innerHTML = `Brak plików <code>./music/track1.js</code>… (lub uruchomiono lokalnie przez <code>file://</code>). Wrzuć ponumerowane pliki <code>track1.js</code>, <code>track2.js</code>, <code>track3.js</code> do folderu <code>./music/</code>.`;
+          statusEl.innerHTML = `Brak plików w <code>./music/</code>. Wrzuć <code>track1.js</code>, <code>track2.js</code>… do folderu <code>./music/</code> albo kliknij <b>📥 Wczytaj .JS</b> powyżej.`;
         }
       }
 
@@ -2780,4 +2819,4 @@
     })();
   </script>
 </body>
-</html>
+  </html>
