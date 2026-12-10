@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>FRETSTORM HERO · 5-Lane Rhythm Arcade</title>
+  <style>
+    :root {
+      --bg-0: #05070e;
+      --bg-1: #0c1122;
+      --panel: rgba(14, 20, 38, 0.92);
+      --border: rgba(100, 130, 210, 0.28);
+      --border-hi: rgba(56, 189, 248, 0.7);
+      --g: #22c55e;
+      --r: #ef4444;
+      --y: #eab308;
+      --b: #3b82f6;
+      --o: #f97316;
+      --cyan: #38bdf8;
+      --gold: #facc15;
+      --pink: #f472b6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 10%, #1a1033 0%, var(--bg-0) 72%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* TOP HUD BAR */
+    .hud-bar {
+      width: 100%;
+      background: rgba(8, 12, 24, 0.9);
+      border-bottom: 1.5px solid var(--border);
+      padding: max(6px, env(safe-area-inset-top)) 12px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      flex-shrink: 0;
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo {
+      font-weight: 900;
+      font-size: clamp(0.88rem, 2.2vw, 1.15rem);
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #22c55e, #facc15, #f97316, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+    }
+    .hud-stat span {
+      font-size: 0.58rem;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+    .hud-stat b {
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      font-size: clamp(0.88rem, 2vw, 1.15rem);
+      font-weight: 900;
+    }
+    .c-gold { color: var(--gold); }
+    .c-cyan { color: var(--cyan); }
+    .c-green { color: var(--g); }
+    .c-pink { color: var(--pink); }
+
+    .mult-badge {
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.9rem, 2vw, 1.15rem);
+      font-weight: 900;
+      color: #fff;
+      min-width: 48px;
+      text-align: center;
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.35);
+    }
+    .mult-badge.star {
+      background: linear-gradient(135deg, #06b6d4, #22d3ee);
+      border-color: #ecfeff;
+      color: #04131c;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.85);
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -2px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--g), var(--gold), var(--o));
+      transition: width 0.08s linear;
+    }
+
+    .mini-btn {
+      background: #17213a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-btn:hover { border-color: var(--cyan); }
+    .mini-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* MAIN HIGHWAY STAGE */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Side Meters (Rock Meter & Star Power) */
+    .side-meter {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: min(260px, 48vh);
+      background: rgba(8, 12, 24, 0.82);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      display: flex;
+      flex-direction: column-reverse;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .side-meter.rock { left: 12px; }
+    .side-meter.star { right: 12px; }
+
+    .meter-fill {
+      width: 100%;
+      height: 50%;
+      border-radius: 999px;
+      transition: height 0.08s linear;
+    }
+    .meter-fill.rock-fill {
+      background: linear-gradient(0deg, #ef4444 0%, #eab308 45%, #22c55e 85%);
+    }
+    .meter-fill.star-fill {
+      background: linear-gradient(0deg, #0284c7 0%, #38bdf8 60%, #e0f2fe 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+    }
+
+    .meter-lbl {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.62rem;
+      font-weight: 900;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    /* PC Control Hint Strip (shown when touch controls hidden) */
+    .pc-hint {
+      width: 100%;
+      background: rgba(8, 12, 24, 0.92);
+      border-top: 1px solid var(--border);
+      padding: 6px 12px;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+      flex-shrink: 0;
+      z-index: 15;
+    }
+    .pc-hint b { color: #f8fafc; }
+    .pc-hint .k-g { color: var(--g); }
+    .pc-hint .k-r { color: var(--r); }
+    .pc-hint .k-y { color: var(--y); }
+    .pc-hint .k-b { color: var(--b); }
+    .pc-hint .k-o { color: var(--o); }
+
+    /* MOBILE & TOUCH FRETBOARD + STRUM BAR */
+    .touch-deck {
+      display: none;
+      width: 100%;
+      background: rgba(7, 10, 20, 0.96);
+      border-top: 2px solid var(--border-hi);
+      padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+      gap: 8px;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 22;
+    }
+    .touch-deck.show { display: flex; }
+
+    .touch-top-row {
+      display: grid;
+      grid-template-columns: 1fr 2.2fr;
+      gap: 8px;
+    }
+
+    .star-touch-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 2px solid #38bdf8;
+      background: linear-gradient(135deg, #0c2c47, #164e63);
+      color: #bae6fd;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      touch-action: none;
+      cursor: pointer;
+    }
+    .star-touch-btn.ready {
+      background: linear-gradient(135deg, #06b6d4, #22d3ee);
+      color: #031520;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.7);
+    }
+
+    .strum-bar-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 2.5px solid #facc15;
+      background: linear-gradient(180deg, #2d220a, #1c1507);
+      color: #fef08a;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      touch-action: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(250, 204, 21, 0.25);
+    }
+    .strum-bar-btn.pressed, .strum-bar-btn:active {
+      background: #facc15;
+      color: #0a0c14;
+      transform: scale(0.98);
+    }
+
+    .frets-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .fret-btn {
+      height: 64px;
+      border-radius: 14px;
+      border: 2.5px solid transparent;
+      background: #131a2c;
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      touch-action: none;
+      cursor: pointer;
+      transition: transform 0.04s ease, filter 0.04s ease;
+    }
+    .fret-btn small { font-size: 0.56rem; font-weight: 800; opacity: 0.85; }
+    .fret-btn[data-lane="0"] { border-color: var(--g); background: rgba(34, 197, 94, 0.18); color: #bbf7d0; }
+    .fret-btn[data-lane="1"] { border-color: var(--r); background: rgba(239, 68, 68, 0.18); color: #fecaca; }
+    .fret-btn[data-lane="2"] { border-color: var(--y); background: rgba(234, 179, 8, 0.18); color: #fef08a; }
+    .fret-btn[data-lane="3"] { border-color: var(--b); background: rgba(59, 130, 246, 0.18); color: #bfdbfe; }
+    .fret-btn[data-lane="4"] { border-color: var(--o); background: rgba(249, 115, 22, 0.18); color: #fed7aa; }
+
+    .fret-btn.held[data-lane="0"] { background: var(--g); color: #051b0d; transform: scale(0.96); box-shadow: 0 0 18px var(--g); }
+    .fret-btn.held[data-lane="1"] { background: var(--r); color: #200505; transform: scale(0.96); box-shadow: 0 0 18px var(--r); }
+    .fret-btn.held[data-lane="2"] { background: var(--y); color: #1f1702; transform: scale(0.96); box-shadow: 0 0 18px var(--y); }
+    .fret-btn.held[data-lane="3"] { background: var(--b); color: #051129; transform: scale(0.96); box-shadow: 0 0 18px var(--b); }
+    .fret-btn.held[data-lane="4"] { background: var(--o); color: #240d02; transform: scale(0.96); box-shadow: 0 0 18px var(--o); }
+
+    /* OVERLAYS (SONG SELECT / PAUSE / RESULTS) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 40;
+      overflow-y: auto;
+    }
+    .overlay.active { display: flex; }
+
+    .modal {
+      width: min(720px, 96vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #10172b;
+      border: 2px solid var(--border-hi);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .modal-title {
+      font-size: clamp(1.3rem, 3.6vw, 1.85rem);
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #22c55e, #facc15, #f97316, #ef4444);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .how-banner {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+    .how-banner b { color: var(--gold); }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .set-box {
+      background: #0a1020;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .set-box label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+    .set-box label b { color: var(--cyan); }
+    .set-box select, .set-box input[type="range"] {
+      width: 100%;
+      background: #131c33;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      accent-color: var(--cyan);
+    }
+
+    .song-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .song-toolbar-title {
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: var(--cyan);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+    .song-toolbar-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 235px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .song-item {
+      background: #0b1122;
+      border: 1.5px solid #243254;
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .song-item:hover { border-color: #4f6ca8; }
+    .song-item.selected {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.1);
+    }
+    .song-meta b {
+      font-size: 0.9rem;
+      color: #fff;
+      display: block;
+    }
+    .song-meta small {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .song-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .tag {
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #172340;
+      color: #cbd5e1;
+      border: 1px solid #2c3e6b;
+    }
+    .tag.folder { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    .tag.file { background: rgba(244, 114, 182, 0.16); color: #fbcfe8; border-color: rgba(244, 114, 182, 0.45); }
+    .tag.best { color: var(--gold); }
+
+    .folder-status {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: #080d1a;
+      border-left: 3px solid var(--cyan);
+      padding: 6px 10px;
+      border-radius: 0 8px 8px 0;
+    }
+    .folder-status code {
+      color: #7dd3fc;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .play-cta {
+      flex: 1;
+      min-width: 180px;
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #03150a;
+      border: 2px solid #bbf7d0;
+      border-radius: 12px;
+      padding: 13px 20px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(34, 197, 94, 0.35);
+    }
+    .play-cta:hover { filter: brightness(1.08); }
+    .sec-cta {
+      background: #182340;
+      color: #e2e8f0;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sec-cta:hover { border-color: var(--cyan); }
+
+    /* Results Screen */
+    .grade-circle {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.3rem;
+      font-weight: 900;
+      border: 3px solid var(--gold);
+      color: var(--gold);
+      background: rgba(250, 204, 21, 0.12);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.3);
+    }
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .res-cell {
+      background: #0a1020;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+    .res-cell span { display: block; font-size: 0.64rem; color: var(--muted); font-weight: 800; }
+    .res-cell b { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 900; }
+
+    @media (max-width: 780px), (hover: none) and (pointer: coarse) {
+      .pc-hint { display: none; }
+      .touch-deck { display: flex; }
+      .side-meter { width: 16px; height: 34vh; }
+      .side-meter.rock { left: 6px; }
+      .side-meter.star { right: 6px; }
+    }
+    @media (max-width: 480px) {
+      .brand-logo { display: none; }
+      .fret-btn { height: 58px; font-size: 0.98rem; }
+      .strum-bar-btn, .star-touch-btn { height: 42px; }
+      .res-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <span class="brand-logo">🎸 FRETSTORM HERO</span>
+        <div class="hud-stat"><span>WYNIK</span><b class="c-gold" id="hudScore">0</b></div>
+        <div class="hud-stat"><span>COMBO</span><b class="c-cyan" id="hudCombo">0</b></div>
+        <div class="hud-stat"><span>CELNOŚĆ</span><b class="c-green" id="hudAcc">100%</b></div>
+        <div class="mult-badge" id="hudMult">1x</div>
+      </div>
+      <div class="hud-right">
+        <button type="button" class="mini-btn" id="touchToggleBtn" title="Pokaż/ukryj przyciski dotykowe na PC">📱 PAD</button>
+        <button type="button" class="mini-btn" id="pauseBtn">⏸ PAUZA</button>
+        <button type="button" class="mini-btn" id="menuBtn">☰ UTWORY</button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </header>
+
+    <!-- Main 3D Perspective Guitar Highway -->
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <div class="side-meter rock">
+        <div class="meter-fill rock-fill" id="rockMeterFill" style="height:60%"></div>
+        <span class="meter-lbl">ROCK</span>
+      </div>
+
+      <div class="side-meter star">
+        <div class="meter-fill star-fill" id="starMeterFill" style="height:0%"></div>
+        <span class="meter-lbl">STAR</span>
+      </div>
+    </main>
+
+    <!-- PC Controls Strip -->
+    <div class="pc-hint" id="pcHint">
+      Progi: <b class="k-g">[1]</b> <b class="k-r">[2]</b> <b class="k-y">[3]</b> <b class="k-b">[4]</b> <b class="k-o">[5]</b> ·
+      Strum (Aktywacja w rytm): <b>[▲ / ▼]</b> lub <b>[Enter]</b> ·
+      Star Power: <b>[Spacja / ◄ / ►]</b> · Pauza: <b>[Esc / P]</b>
+    </div>
+
+    <!-- Mobile Touch Deck -->
+    <footer class="touch-deck" id="touchDeck">
+      <div class="touch-top-row">
+        <button type="button" class="star-touch-btn" id="mobStarBtn">⚡ STAR POWER</button>
+        <button type="button" class="strum-bar-btn" id="mobStrumBtn">▲▼ STRUM (SZARPNIJ) ▲▼</button>
+      </div>
+      <div class="frets-row" id="mobFretsRow">
+        <button type="button" class="fret-btn" data-lane="0">1<small>ZIEL</small></button>
+        <button type="button" class="fret-btn" data-lane="1">2<small>CZER</small></button>
+        <button type="button" class="fret-btn" data-lane="2">3<small>ŻÓŁT</small></button>
+        <button type="button" class="fret-btn" data-lane="3">4<small>NIEB</small></button>
+        <button type="button" class="fret-btn" data-lane="4">5<small>POM</small></button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hidden File Inputs for Custom Audio & Charts -->
+  <input type="file" id="audioUploadInput" accept="audio/*,.mp3,.wav,.ogg,.m4a" style="display:none" />
+  <input type="file" id="chartUploadInput" accept=".json,application/json" style="display:none" />
+
+  <!-- SONG SELECT & SETTINGS OVERLAY -->
+  <div class="overlay active" id="menuOverlay">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">🎸 FRETSTORM HERO</div>
+        <span class="tag" id="controlModeTag">TRYB: 1-5 + STRZAŁKI ↑/↓</span>
+      </div>
+
+      <div class="how-banner">
+        <b>Jak grać:</b> Przytrzymaj klawisze progów <b>1, 2, 3, 4, 5</b> odpowiadające kolorom nut na ścieżce, a gdy pasek/nuta dotrze do linii na dole, <b>kliknij strzałkę ▲ lub ▼ (Strum)</b> dokładnie w rytm! Przy długich nutach trzymaj próg do końca ogona.
+      </div>
+
+      <div class="settings-grid">
+        <div class="set-box">
+          <label><span>Poziom trudności</span></label>
+          <select id="diffSelect">
+            <option value="easy">EASY (3 progi: 1–3)</option>
+            <option value="medium" selected>MEDIUM (4 progi: 1–4)</option>
+            <option value="hard">HARD / EXPERT (5 progów: 1–5 + akordy)</option>
+          </select>
+        </div>
+
+        <div class="set-box">
+          <label><span>Tryb aktywacji</span></label>
+          <select id="strumModeSelect">
+            <option value="strum" selected>Klasyczny: 1–5 + Strzałki ↑/↓</option>
+            <option value="tap">Szybki: Bezpośrednio 1–5 (bez strzałki)</option>
+          </select>
+        </div>
+
+        <div class="set-box">
+          <label><span>Prędkość toru</span><b id="speedValLbl">1.0x</b></label>
+          <input type="range" id="speedSlider" min="0.7" max="1.8" step="0.1" value="1.0" />
+        </div>
+
+        <div class="set-box">
+          <label><span>Kalibracja audio</span><b id="offsetValLbl">0 ms</b></label>
+          <input type="range" id="offsetSlider" min="-150" max="150" step="5" value="0" />
+        </div>
+      </div>
+
+      <div class="song-toolbar">
+        <span class="song-toolbar-title">Lista utworów (Podfolder ./music/ + Wbudowane)</span>
+        <div class="song-toolbar-btns">
+          <button type="button" class="mini-btn" id="scanFolderBtn">🔄 Skanuj ./music/</button>
+          <button type="button" class="mini-btn" id="importAudioBtn">📥 Dodaj MP3/WAV/OGG</button>
+          <button type="button" class="mini-btn" id="importChartBtn">📄 Wczytaj Chart .JSON</button>
+        </div>
+      </div>
+
+      <div class="song-list" id="songList"></div>
+
+      <div class="folder-status" id="folderStatus">
+        Podfolder muzyki: <code>./music/songs.json</code> — wrzuć tam pliki <code>.mp3/.ogg/.wav</code> oraz opcjonalne mapy nut <code>.json</code>, a gra wczyta je automatycznie (lub sama wygeneruje nuty z rytmu audio!).
+      </div>
+
+      <div class="cta-row">
+        <button type="button" class="play-cta" id="startSongBtn">▶ ZAGRAJ WYBRANY UTWÓR</button>
+        <button type="button" class="sec-cta" id="exportSongPackBtn" title="Zapisz wybrany utwór jako plik .WAV + mapę nut .JSON do folderu ./music/">💾 Zapisz .WAV + .JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay" id="pauseOverlay">
+    <div class="modal" style="max-width:380px; text-align:center;">
+      <div class="modal-title" style="font-size:1.6rem;">PAUZA</div>
+      <p style="font-size:0.84rem; color:#cbd5e1;" id="pauseSongName">Utwór zatrzymany</p>
+      <button type="button" class="play-cta" id="resumeBtn">▶ WZNÓW</button>
+      <button type="button" class="sec-cta" id="restartBtn">↻ ZAGRAJ OD POCZĄTKU</button>
+      <button type="button" class="sec-cta" id="backMenuBtn">☰ WYBIERZ INNY UTWÓR</button>
+    </div>
+  </div>
+
+  <!-- RESULTS OVERLAY -->
+  <div class="overlay" id="resultsOverlay">
+    <div class="modal" style="max-width:460px; text-align:center;">
+      <div class="modal-title" id="resHeader">UTWÓR UKOŃCZONY!</div>
+      <div class="grade-circle" id="resGrade">S</div>
+      <p style="font-size:0.86rem; color:#cbd5e1;" id="resSongSub">Tytuł utworu</p>
+      <div class="res-grid">
+        <div class="res-cell"><span>WYNIK</span><b class="c-gold" id="resScore">0</b></div>
+        <div class="res-cell"><span>CELNOŚĆ</span><b class="c-green" id="resAcc">100%</b></div>
+        <div class="res-cell"><span>MAX COMBO</span><b class="c-cyan" id="resCombo">0</b></div>
+        <div class="res-cell"><span>PERFECT</span><b style="color:#4ade80" id="resPerf">0</b></div>
+        <div class="res-cell"><span>GREAT / GOOD</span><b style="color:#facc15" id="resGood">0</b></div>
+        <div class="res-cell"><span>MISS / BŁĘDY</span><b style="color:#fb7185" id="resMiss">0</b></div>
+      </div>
+      <div class="cta-row">
+        <button type="button" class="play-cta" id="playAgainBtn">↻ ZAGRAJ PONOWNIE</button>
+        <button type="button" class="sec-cta" id="resMenuBtn">☰ LISTA UTWORÓW</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CONSTANTS, LANE COLORS & TIMING WINDOWS
+      // =========================================================================
+      const LANE_COLORS = ['#22c55e', '#ef4444', '#eab308', '#3b82f6', '#f97316'];
+      const LANE_GLOW   = ['rgba(34,197,94,0.85)', 'rgba(239,68,68,0.85)', 'rgba(234,179,8,0.85)', 'rgba(59,130,246,0.85)', 'rgba(249,115,22,0.85)'];
+      const LANE_KEYS   = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
+      const LANE_ALT    = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'];
+
+      const WIN_PERFECT = 0.052; // ±52 ms
+      const WIN_GREAT   = 0.095; // ±95 ms
+      const WIN_GOOD    = 0.145; // ±145 ms
+
+      // =========================================================================
+      // 2. BUILT-IN PROCEDURAL ROCK / SYNTHWAVE / METAL TRACKS
+      //    (Playable immediately & exportable to ./music/ as .WAV + .JSON)
+      // =========================================================================
+      const BUILTIN_SONGS = [
+        {
+          id: 'neon_overdrive',
+          title: 'Neon Overdrive',
+          artist: 'FretStorm SynthRock',
+          source: 'builtin',
+          bpm: 128,
+          duration: 52,
+          scale: [164.81, 196.00, 220.00, 246.94, 293.66], // E minor pentatonic
+          bassRoot: [82.41, 82.41, 98.00, 110.00],
+          style: 'rock',
+          seed: 101
+        },
+        {
+          id: 'cyber_shredder',
+          title: 'Cyber Shredder 2099',
+          artist: 'Volt Distortion',
+          source: 'builtin',
+          bpm: 150,
+          duration: 56,
+          scale: [146.83, 174.61, 196.00, 220.00, 261.63], // D minor pentatonic
+          bassRoot: [73.42, 87.31, 98.00, 82.41],
+          style: 'metal',
+          seed: 207
+        },
+        {
+          id: 'midnight_highway',
+          title: 'Midnight Highway',
+          artist: 'Retro Drive',
+          source: 'builtin',
+          bpm: 112,
+          duration: 50,
+          scale: [130.81, 155.56, 174.61, 196.00, 233.08], // C minor pentatonic
+          bassRoot: [65.41, 77.78, 87.31, 98.00],
+          style: 'synthwave',
+          seed: 314
+        },
+        {
+          id: 'garage_riot',
+          title: 'Garage Punk Riot',
+          artist: 'Static Fuzz',
+          source: 'builtin',
+          bpm: 168,
+          duration: 48,
+          scale: [196.00, 220.00, 246.94, 293.66, 329.63], // G major/punk
+          bassRoot: [98.00, 130.81, 146.83, 110.00],
+          style: 'punk',
+          seed: 422
+        }
+      ];
+
+      // Deterministic PRNG for reproducible built-in charts
+      function mulberry32(a) {
+        return function() {
+          let t = a += 0x6D2B79F5;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Generate structured riff-based 5-lane chart for built-in songs
+      function buildBuiltinChart(song, diff) {
+        const rand = mulberry32(song.seed + (diff === 'easy' ? 1 : diff === 'medium' ? 2 : 3));
+        const beatSec = 60 / song.bpm;
+        const maxLane = diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5;
+        const stepDiv = diff === 'easy' ? 1 : diff === 'medium' ? 2 : 2; // 1 = quarter, 2 = eighth
+        const chordProb = diff === 'hard' ? 0.22 : diff === 'medium' ? 0.08 : 0;
+        const density = diff === 'easy' ? 0.58 : diff === 'medium' ? 0.68 : 0.80;
+
+        const notes = [];
+        const startOffset = 2.0; // 2s lead-in before first note
+        const totalBeats = Math.floor((song.duration - 3.5) / beatSec);
+
+        // Create a recurring 4-bar chorus riff so the song feels musical and memorable
+        const chorusRiff = [];
+        let lastL = 0;
+        for (let s = 0; s < 16; s++) {
+          if (s % 2 === 0 || rand() < 0.45) {
+            const delta = Math.floor(rand() * 3) - 1;
+            lastL = Math.max(0, Math.min(maxLane - 1, lastL + delta));
+            chorusRiff.push({ step: s, lane: lastL, dur: (s % 8 === 6) ? beatSec * 1.4 : 0 });
+          }
+        }
+
+        let idCounter = 1;
+        let prevLane = 0;
+
+        for (let b = 0; b < totalBeats; b++) {
+          const bar = Math.floor(b / 4);
+          const isChorus = (bar % 8 >= 4);
+          const isStarPhrase = (bar % 6 === 3);
+
+          if (isChorus && b % 4 === 0) {
+            // Insert melodic chorus riff
+            chorusRiff.forEach(item => {
+              const t = startOffset + (b + item.step / 2) * beatSec;
+              if (t > song.duration - 1.5) return;
+              if (diff === 'easy' && item.step % 2 === 1) return;
+              const lanes = [item.lane % maxLane];
+              if (diff === 'hard' && item.step % 8 === 0) {
+                const second = (lanes[0] + 2) % maxLane;
+                if (second !== lanes[0]) lanes.push(second);
+              }
+              lanes.sort((a, z) => a - z);
+              notes.push({
+                id: idCounter++,
+                t,
+                lanes,
+                dur: item.dur,
+                star: isStarPhrase,
+                hit: false,
+                missed: false,
+                sustaining: false,
+                sustainDone: false
+              });
+            });
+            b += 3;
+            continue;
+          }
+
+          for (let sub = 0; sub < stepDiv; sub++) {
+            const t = startOffset + (b + sub / stepDiv) * beatSec;
+            if (t > song.duration - 1.5) break;
+            if (sub > 0 && rand() > density * 0.65) continue;
+            if (sub === 0 && rand() > density + 0.18) continue;
+
+            const move = Math.floor(rand() * 3) - 1;
+            let lane = Math.max(0, Math.min(maxLane - 1, prevLane + move));
+            if (rand() < 0.25) lane = Math.floor(rand() * maxLane);
+            prevLane = lane;
+
+            const lanes = [lane];
+            if (sub === 0 && rand() < chordProb && maxLane >= 3) {
+              const alt = (lane + 2) % maxLane;
+              if (alt !== lane) lanes.push(alt);
+            }
+            lanes.sort((a, z) => a - z);
+
+            const isSustain = (sub === 0 && rand() < 0.16 && b < totalBeats - 2);
+            const dur = isSustain ? beatSec * 1.45 : 0;
+
+            notes.push({
+              id: idCounter++,
+              t,
+              lanes,
+              dur,
+              star: isStarPhrase,
+              hit: false,
+              missed: false,
+              sustaining: false,
+              sustainDone: false
+            });
+
+            if (isSustain) break; // Leave space for sustain tail
+          }
+        }
+
+        // Remove overlapping notes too close together
+        const clean = [];
+        for (const n of notes) {
+          const prev = clean[clean.length - 1];
+          if (prev) {
+            const prevEnd = prev.t + prev.dur;
+            if (n.t < prevEnd + 0.11) continue;
+          }
+          clean.push(n);
+        }
+        return clean;
+      }
+
+      // Render a complete stereo AudioBuffer for any built-in rock song (plays in-game AND exports to .WAV!)
+      async function renderBuiltinSongBuffer(song, chartNotes) {
+        const sr = 44100;
+        const totalSamples = Math.ceil(sr * (song.duration + 1.5));
+        const off = new OfflineAudioContext(2, totalSamples, sr);
+
+        const master = off.createGain();
+        master.gain.value = 0.72;
+        master.connect(off.destination);
+
+        // Distortion curve for electric guitar
+        const shaper = off.createWaveShaper();
+        const k = song.style === 'metal' ? 160 : song.style === 'punk' ? 110 : 65;
+        const curve = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) {
+          const x = (i * 2) / 1024 - 1;
+          curve[i] = ((3 + k) * x * 20 * Math.PI / 180) / (Math.PI + k * Math.abs(x));
+        }
+        shaper.curve = curve;
+
+        const gtrFilter = off.createBiquadFilter();
+        gtrFilter.type = 'lowpass';
+        gtrFilter.frequency.value = song.style === 'synthwave' ? 3200 : 2500;
+        shaper.connect(gtrFilter);
+        gtrFilter.connect(master);
+
+        const beatSec = 60 / song.bpm;
+        const startOffset = 2.0;
+        const totalBeats = Math.floor((song.duration - 1.5) / beatSec);
+
+        // Pre-build short noise buffer for drums
+        const noiseLen = Math.floor(sr * 0.25);
+        const noiseBuf = off.createBuffer(1, noiseLen, sr);
+        const nd = noiseBuf.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) nd[i] = Math.random() * 2 - 1;
+
+        // 1. Drums & Bass Backing Track
+        for (let b = 0; b < totalBeats; b++) {
+          const t = startOffset + b * beatSec;
+          const bar = Math.floor(b / 4);
+          const beatInBar = b % 4;
+
+          // Kick on 0 & 2 (+ syncopation in metal/punk)
+          if (beatInBar === 0 || beatInBar === 2 || (song.style === 'metal' && beatInBar === 3)) {
+            const osc = off.createOscillator();
+            const g = off.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140, t);
+            osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+            g.gain.setValueAtTime(0.62, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            osc.connect(g); g.connect(master);
+            osc.start(t); osc.stop(t + 0.2);
+          }
+
+          // Snare on 1 & 3
+          if (beatInBar === 1 || beatInBar === 3) {
+            const src = off.createBufferSource();
+            src.buffer = noiseBuf;
+            const hp = off.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 1100;
+            const g = off.createGain();
+            g.gain.setValueAtTime(0.38, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            src.connect(hp); hp.connect(g); g.connect(master);
+            src.start(t); src.stop(t + 0.18);
+          }
+
+          // Hi-hat eighth notes
+          for (let h = 0; h < 2; h++) {
+            const ht = t + h * (beatSec / 2);
+            const src = off.createBufferSource();
+            src.buffer = noiseBuf;
+            const hp = off.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 7200;
+            const g = off.createGain();
+            g.gain.setValueAtTime(h === 0 ? 0.14 : 0.08, ht);
+            g.gain.exponentialRampToValueAtTime(0.001, ht + 0.045);
+            src.connect(hp); hp.connect(g); g.connect(master);
+            src.start(ht); src.stop(ht + 0.05);
+          }
+
+          // Bass line (eighth-note root pulse)
+          const rootFreq = song.bassRoot[bar % song.bassRoot.length];
+          for (let sub = 0; sub < 2; sub++) {
+            const bt = t + sub * (beatSec / 2);
+            const bassOsc = off.createOscillator();
+            const bg = off.createGain();
+            bassOsc.type = song.style === 'synthwave' ? 'sawtooth' : 'triangle';
+            bassOsc.frequency.setValueAtTime(rootFreq, bt);
+            const bf = off.createBiquadFilter();
+            bf.type = 'lowpass';
+            bf.frequency.value = 340;
+            bg.gain.setValueAtTime(0.32, bt);
+            bg.gain.exponentialRampToValueAtTime(0.001, bt + beatSec * 0.45);
+            bassOsc.connect(bf); bf.connect(bg); bg.connect(master);
+            bassOsc.start(bt); bassOsc.stop(bt + beatSec * 0.48);
+          }
+        }
+
+        // 2. Lead Guitar Notes synced directly to chart notes!
+        chartNotes.forEach(n => {
+          const noteDur = Math.max(0.22, n.dur + 0.16);
+          n.lanes.forEach(lane => {
+            const freq = song.scale[lane % song.scale.length] * (song.style === 'synthwave' ? 2 : 1);
+            const osc = off.createOscillator();
+            const osc2 = off.createOscillator();
+            const env = off.createGain();
+            osc.type = song.style === 'synthwave' ? 'square' : 'sawtooth';
+            osc2.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, n.t);
+            osc2.frequency.setValueAtTime(freq * 1.498, n.t); // Power-chord 5th!
+
+            env.gain.setValueAtTime(0.001, n.t);
+            env.gain.linearRampToValueAtTime(0.22 / n.lanes.length, n.t + 0.01);
+            env.gain.exponentialRampToValueAtTime(0.001, n.t + noteDur);
+
+            osc.connect(env);
+            osc2.connect(env);
+            env.connect(shaper);
+            osc.start(n.t); osc.stop(n.t + noteDur + 0.02);
+            osc2.start(n.t); osc2.stop(n.t + noteDur + 0.02);
+          });
+        });
+
+        return await off.startRendering();
+      }
+
+      // =========================================================================
+      // 3. AUTOMATIC BEATMAP GENERATOR FROM ANY REAL AUDIO FILE (MP3/WAV/OGG)
+      // =========================================================================
+      function generateChartFromAudioBuffer(audioBuf, diff, bpmHint = 128) {
+        const data = audioBuf.getChannelData(0);
+        const sr = audioBuf.sampleRate;
+        const winSize = Math.floor(sr * 0.04); // 40 ms RMS energy frames
+        const energies = [];
+
+        for (let i = 0; i < data.length; i += winSize) {
+          let sum = 0;
+          const end = Math.min(data.length, i + winSize);
+          for (let j = i; j < end; j++) sum += data[j] * data[j];
+          energies.push(Math.sqrt(sum / (end - i)));
+        }
+
+        // Local adaptive peak detection (onset flux)
+        const maxLane = diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5;
+        const minGapSec = diff === 'easy' ? 0.36 : diff === 'medium' ? 0.23 : 0.16;
+        const thresholdMult = diff === 'easy' ? 1.55 : diff === 'medium' ? 1.38 : 1.24;
+
+        const notes = [];
+        let lastT = 0.8;
+        let prevLane = 0;
+        let id = 1;
+
+        for (let i = 4; i < energies.length - 4; i++) {
+          let localAvg = 0;
+          for (let k = i - 4; k <= i + 4; k++) localAvg += energies[k];
+          localAvg /= 9;
+
+          const e = energies[i];
+          const t = i * 0.04;
+          if (t < 1.0 || t > audioBuf.duration - 1.0) continue;
+
+          if (e > 0.05 && e > localAvg * thresholdMult && e >= energies[i - 1] && e >= energies[i + 1]) {
+            if (t - lastT < minGapSec) continue;
+            lastT = t;
+
+            // Map relative loudness to lane movement for natural musical contour
+            const ratio = Math.min(1, e / Math.max(0.12, localAvg * 2.2));
+            let lane = Math.floor(ratio * maxLane);
+            if (lane === prevLane) lane = (lane + (id % 2 === 0 ? 1 : maxLane - 1)) % maxLane;
+            prevLane = lane;
+
+            const lanes = [lane];
+            if (diff === 'hard' && e > localAvg * 1.9 && maxLane >= 4) {
+              lanes.push((lane + 2) % maxLane);
+              lanes.sort((a, b) => a - b);
+            }
+
+            // Detect sustained energy tail
+            let tailFrames = 0;
+            while (i + tailFrames + 1 < energies.length && energies[i + tailFrames + 1] > localAvg * 0.92 && tailFrames < 28) {
+              tailFrames++;
+            }
+            const dur = tailFrames >= 12 ? (tailFrames * 0.04) * 0.65 : 0;
+
+            notes.push({
+              id: id++,
+              t,
+              lanes,
+              dur,
+              star: (id % 14 >= 10),
+              hit: false,
+              missed: false,
+              sustaining: false,
+              sustainDone: false
+            });
+          }
+        }
+        return notes;
+      }
+
+      // =========================================================================
+      // 4. AUDIO ENGINE & SFX
+      // =========================================================================
+      let audioCtx = null;
+      let songSource = null;
+      let songGainNode = null;
+      let songBufferCache = new Map();
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const C = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new C();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playMissClunk() {
+        const c = ensureAudio();
+        const now = c.currentTime;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(115, now);
+        o.frequency.exponentialRampToValueAtTime(55, now + 0.12);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        o.connect(g); g.connect(c.destination);
+        o.start(now); o.stop(now + 0.14);
+      }
+
+      function playStarPowerSfx() {
+        const c = ensureAudio();
+        const now = c.currentTime;
+        [440, 659.25, 880, 1174.66].forEach((f, idx) => {
+          const o = c.createOscillator();
+          const g = c.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, now + idx * 0.045);
+          g.gain.setValueAtTime(0.11, now + idx * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.25);
+          o.connect(g); g.connect(c.destination);
+          o.start(now + idx * 0.045); o.stop(now + idx * 0.045 + 0.27);
+        });
+      }
+
+      function playHitTick() {
+        const c = ensureAudio();
+        const now = c.currentTime;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(1100, now);
+        g.gain.setValueAtTime(0.035, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        o.connect(g); g.connect(c.destination);
+        o.start(now); o.stop(now + 0.035);
+      }
+
+      // =========================================================================
+      // 5. SONG CATALOG & ./music/ SUBFOLDER LOADER
+      // =========================================================================
+      let songsCatalog = [...BUILTIN_SONGS];
+      let selectedSongId = BUILTIN_SONGS[0].id;
+      let difficulty = 'medium';
+      let strumMode = 'strum'; // 'strum' | 'tap'
+      let scrollSpeed = 1.0;
+      let audioOffsetMs = 0;
+
+      const songListEl = document.getElementById('songList');
+      const folderStatusEl = document.getElementById('folderStatus');
+
+      function getBestScore(songId, diff) {
+        try { return Number(localStorage.getItem(`fretstorm_best_${songId}_${diff}`) || 0); } catch { return 0; }
+      }
+      function setBestScore(songId, diff, val) {
+        try { localStorage.setItem(`fretstorm_best_${songId}_${diff}`, String(val)); } catch {}
+      }
+
+      async function scanMusicSubfolder() {
+        folderStatusEl.innerHTML = 'Skanowanie podfolderu <code>./music/songs.json</code>...';
+        try {
+          const res = await fetch('./music/songs.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('Brak manifestu ./music/songs.json');
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (Array.isArray(data.songs) ? data.songs : []);
+          let added = 0;
+
+          // Keep non-folder songs and refresh folder songs
+          songsCatalog = songsCatalog.filter(s => s.source !== 'folder');
+          const folderEntries = [];
+
+          list.forEach((entry, idx) => {
+            if (!entry.audio) return;
+            const audioPath = entry.audio.startsWith('./') || entry.audio.startsWith('http')
+              ? entry.audio
+              : `./music/${entry.audio}`;
+            const chartPath = entry.chart
+              ? (entry.chart.startsWith('./') || entry.chart.startsWith('http') ? entry.chart : `./music/${entry.chart}`)
+              : null;
+            folderEntries.push({
+              id: entry.id || `folder_${idx}_${entry.audio}`,
+              title: entry.title || entry.audio.replace(/\.[^/.]+$/, ''),
+              artist: entry.artist || 'Folder ./music/',
+              source: 'folder',
+              bpm: Number(entry.bpm) || 128,
+              duration: Number(entry.duration) || 0,
+              audioUrl: audioPath,
+              chartUrl: chartPath,
+              inlineNotes: entry.notes || null
+            });
+            added++;
+          });
+
+          songsCatalog = [...folderEntries, ...songsCatalog];
+          if (added > 0) {
+            selectedSongId = folderEntries[0].id;
+            folderStatusEl.innerHTML = `✅ Załadowano <b>${added}</b> utworów z podfolderu <code>./music/</code>!`;
+          } else {
+            folderStatusEl.innerHTML = 'Znaleziono <code>./music/songs.json</code>, ale lista utworów jest pusta.';
+          }
+        } catch (err) {
+          folderStatusEl.innerHTML =
+            'Podfolder <code>./music/songs.json</code> nie jest jeszcze dodany (lub otwarto lokalnie przez <code>file://</code>). Możesz grać we wbudowane utwory, wczytać własny plik <b>MP3/WAV/OGG</b> albo wyeksportować paczkę do <code>./music/</code>.';
+        }
+        renderSongList();
+      }
+
+      function renderSongList() {
+        songListEl.innerHTML = songsCatalog.map(s => {
+          const best = getBestScore(s.id, difficulty);
+          const srcTag = s.source === 'folder'
+            ? '<span class="tag folder">./music/</span>'
+            : s.source === 'upload'
+              ? '<span class="tag file">PLIK LOKALNY</span>'
+              : '<span class="tag">SYNTH ROCK</span>';
+          const durText = s.duration ? `${Math.floor(s.duration / 60)}:${String(Math.floor(s.duration % 60)).padStart(2, '0')}` : 'AUDIO';
+          return `
+            <div class="song-item ${s.id === selectedSongId ? 'selected' : ''}" data-sid="${s.id}">
+              <div class="song-meta">
+                <b>${escapeHtml(s.title)}</b>
+                <small>${escapeHtml(s.artist)} · ${s.bpm} BPM · ${durText}</small>
+              </div>
+              <div class="song-badges">
+                ${srcTag}
+                ${best > 0 ? `<span class="tag best">★ ${best.toLocaleString('pl-PL')}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        songListEl.querySelectorAll('.song-item').forEach(el => {
+          el.addEventListener('click', () => {
+            selectedSongId = el.dataset.sid;
+            renderSongList();
+          });
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+
+      // =========================================================================
+      // 6. GAMEPLAY STATE & TIMING
+      // =========================================================================
+      let gameState = 'menu'; // 'menu' | 'loading' | 'playing' | 'paused' | 'results'
+      let activeSong = null;
+      let activeBuffer = null;
+      let notes = [];
+
+      let songStartCtxTime = 0;
+      let pausedAtSongTime = 0;
+      let songTime = 0;
+      let songDuration = 60;
+
+      // Held frets (0..4)
+      const heldFrets = [false, false, false, false, false];
+      const fretFlash = [0, 0, 0, 0, 0];
+      let strumPulse = 0;
+      let missShake = 0;
+
+      // Scoring & meters
+      let score = 0;
+      let combo = 0;
+      let maxCombo = 0;
+      let rockMeter = 60; // 0..100
+      let starMeter = 0;  // 0..100
+      let starActive = false;
+      let counts = { perfect: 0, great: 0, good: 0, miss: 0, overstrum: 0 };
+
+      // Visual FX
+      let particles = [];
+      let judgeText = { text: '', sub: '', color: '#fff', timer: 0 };
+
+      function getMultiplier() {
+        const base = combo >= 30 ? 4 : combo >= 20 ? 3 : combo >= 10 ? 2 : 1;
+        return starActive ? base * 2 : base;
+      }
+
+      function syncHud() {
+        document.getElementById('hudScore').textContent = Math.floor(score).toLocaleString('pl-PL');
+        document.getElementById('hudCombo').textContent = combo;
+        const total = counts.perfect + counts.great + counts.good + counts.miss;
+        const acc = total === 0 ? 100 : Math.round(((counts.perfect + counts.great * 0.8 + counts.good * 0.5) / total) * 100);
+        document.getElementById('hudAcc').textContent = `${acc}%`;
+
+        const mult = getMultiplier();
+        const mb = document.getElementById('hudMult');
+        mb.textContent = `${mult}x`;
+        mb.classList.toggle('star', starActive);
+
+        document.getElementById('rockMeterFill').style.height = `${Math.max(0, Math.min(100, rockMeter))}%`;
+        document.getElementById('starMeterFill').style.height = `${Math.max(0, Math.min(100, starMeter))}%`;
+        document.getElementById('mobStarBtn').classList.toggle('ready', starMeter >= 50 || starActive);
+
+        const pct = songDuration > 0 ? Math.max(0, Math.min(100, (songTime / songDuration) * 100)) : 0;
+        document.getElementById('progressFill').style.width = `${pct}%`;
+      }
+
+      function setJudge(text, sub, color) {
+        judgeText = { text, sub, color, timer: 0.58 };
+      }
+
+      function spawnSparks(lane, color, count = 12) {
+        const pt = projectNote(lane, 0);
+        for (let i = 0; i < count; i++) {
+          const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+          const spd = 90 + Math.random() * 260;
+          particles.push({
+            x: pt.x + (Math.random() - 0.5) * 16,
+            y: pt.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 3 + Math.random() * 4,
+            color: starActive ? '#38bdf8' : color,
+            ttl: 0.32 + Math.random() * 0.22
+          });
+        }
+      }
+
+      // =========================================================================
+      // 7. LOADING & STARTING A TRACK
+      // =========================================================================
+      async function prepareSongAssets(song, diff) {
+        ensureAudio();
+        const cacheKey = `${song.id}_${diff}`;
+
+        if (song.source === 'builtin') {
+          const chart = buildBuiltinChart(song, diff);
+          let buf = songBufferCache.get(cacheKey);
+          if (!buf) {
+            buf = await renderBuiltinSongBuffer(song, chart);
+            songBufferCache.set(cacheKey, buf);
+          }
+          return { buffer: buf, chart };
+        }
+
+        // Folder or Uploaded Song
+        let buf = song.audioBuffer || songBufferCache.get(song.id);
+        if (!buf && song.audioUrl) {
+          const resp = await fetch(song.audioUrl);
+          if (!resp.ok) throw new Error(`Nie można pobrać audio: ${song.audioUrl}`);
+          const ab = await resp.arrayBuffer();
+          buf = await audioCtx.decodeAudioData(ab);
+          songBufferCache.set(song.id, buf);
+        }
+        if (!buf) throw new Error('Brak danych audio dla wybranego utworu.');
+
+        let rawNotes = null;
+        if (song.customChart) {
+          rawNotes = extractChartNotes(song.customChart, diff);
+        } else if (song.inlineNotes) {
+          rawNotes = extractChartNotes(song.inlineNotes, diff);
+        } else if (song.chartUrl) {
+          try {
+            const cr = await fetch(song.chartUrl);
+            if (cr.ok) {
+              const cj = await cr.json();
+              rawNotes = extractChartNotes(cj, diff);
+            }
+          } catch {}
+        }
+
+        const chart = rawNotes && rawNotes.length > 0
+          ? rawNotes
+          : generateChartFromAudioBuffer(buf, diff, song.bpm || 128);
+
+        return { buffer: buf, chart };
+      }
+
+      function extractChartNotes(chartObj, diff) {
+        let arr = [];
+        if (Array.isArray(chartObj)) arr = chartObj;
+        else if (chartObj.difficulties && Array.isArray(chartObj.difficulties[diff])) arr = chartObj.difficulties[diff];
+        else if (Array.isArray(chartObj.notes)) arr = chartObj.notes;
+
+        const maxLane = diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5;
+        return arr.map((n, idx) => {
+          const rawLanes = Array.isArray(n.lanes)
+            ? n.lanes
+            : (typeof n.lane === 'number' ? [n.lane] : [0]);
+          const lanes = [...new Set(rawLanes.map(l => Math.max(0, Math.min(maxLane - 1, Number(l) || 0))))].sort((a, b) => a - b);
+          return {
+            id: idx + 1,
+            t: Number(n.t) || 0,
+            lanes,
+            dur: Math.max(0, Number(n.dur) || 0),
+            star: !!n.star,
+            hit: false,
+            missed: false,
+            sustaining: false,
+            sustainDone: false
+          };
+        }).sort((a, b) => a.t - b.t);
+      }
+
+      function stopAudioSource() {
+        if (songSource) {
+          try { songSource.onended = null; songSource.stop(); } catch {}
+          songSource = null;
+        }
+      }
+
+      async function startSelectedSong() {
+        const song = songsCatalog.find(s => s.id === selectedSongId) || songsCatalog[0];
+        if (!song) return;
+
+        const btn = document.getElementById('startSongBtn');
+        const oldText = btn.textContent;
+        btn.textContent = '⏳ ŁADOWANIE AUDIO...';
+        btn.disabled = true;
+
+        try {
+          const { buffer, chart } = await prepareSongAssets(song, difficulty);
+          activeSong = song;
+          activeBuffer = buffer;
+          notes = chart.map(n => ({ ...n, lanes: [...n.lanes], hit: false, missed: false, sustaining: false, sustainDone: false }));
+          songDuration = buffer.duration;
+
+          score = 0;
+          combo = 0;
+          maxCombo = 0;
+          rockMeter = 65;
+          starMeter = 0;
+          starActive = false;
+          counts = { perfect: 0, great: 0, good: 0, miss: 0, overstrum: 0 };
+          particles = [];
+          judgeText.timer = 0;
+          pausedAtSongTime = 0;
+          songTime = 0;
+          for (let i = 0; i < 5; i++) { heldFrets[i] = false; fretFlash[i] = 0; }
+          updateTouchFretClasses();
+
+          document.getElementById('menuOverlay').classList.remove('active');
+          document.getElementById('pauseOverlay').classList.remove('active');
+          document.getElementById('resultsOverlay').classList.remove('active');
+
+          launchPlaybackFrom(0);
+          syncHud();
+        } catch (err) {
+          alert('Błąd uruchamiania utworu: ' + err.message);
+        } finally {
+          btn.textContent = oldText;
+          btn.disabled = false;
+        }
+      }
+
+      function launchPlaybackFrom(offsetSec) {
+        stopAudioSource();
+        const c = ensureAudio();
+        songGainNode = c.createGain();
+        songGainNode.gain.value = 1.0;
+        songGainNode.connect(c.destination);
+
+        songSource = c.createBufferSource();
+        songSource.buffer = activeBuffer;
+        songSource.connect(songGainNode);
+        songSource.start(0, Math.max(0, offsetSec));
+
+        songStartCtxTime = c.currentTime - offsetSec;
+        gameState = 'playing';
+      }
+
+      function pauseGame() {
+        if (gameState !== 'playing') return;
+        pausedAtSongTime = songTime;
+        stopAudioSource();
+        gameState = 'paused';
+        document.getElementById('pauseSongName').textContent = `${activeSong.title} (${difficulty.toUpperCase()})`;
+        document.getElementById('pauseOverlay').classList.add('active');
+      }
+
+      function resumeGame() {
+        if (gameState !== 'paused') return;
+        document.getElementById('pauseOverlay').classList.remove('active');
+        launchPlaybackFrom(pausedAtSongTime);
+      }
+
+      function finishSong(failed = false) {
+        stopAudioSource();
+        gameState = 'results';
+
+        const total = counts.perfect + counts.great + counts.good + counts.miss;
+        const acc = total === 0 ? 100 : Math.round(((counts.perfect + counts.great * 0.8 + counts.good * 0.5) / total) * 100);
+        const finalScore = Math.floor(score);
+
+        if (!failed && activeSong) {
+          const prev = getBestScore(activeSong.id, difficulty);
+          if (finalScore > prev) setBestScore(activeSong.id, difficulty, finalScore);
+        }
+
+        let grade = 'D';
+        if (failed) grade = 'F';
+        else if (acc >= 98 && counts.miss === 0) grade = 'S+';
+        else if (acc >= 93) grade = 'S';
+        else if (acc >= 85) grade = 'A';
+        else if (acc >= 75) grade = 'B';
+        else if (acc >= 60) grade = 'C';
+
+        document.getElementById('resHeader').textContent = failed ? 'UTWÓR PRZERWANY!' : 'UTWÓR UKOŃCZONY!';
+        document.getElementById('resGrade').textContent = grade;
+        document.getElementById('resGrade').style.color = failed ? '#ef4444' : '#facc15';
+        document.getElementById('resGrade').style.borderColor = failed ? '#ef4444' : '#facc15';
+        document.getElementById('resSongSub').textContent = `${activeSong?.title || ''} · ${difficulty.toUpperCase()}`;
+        document.getElementById('resScore').textContent = finalScore.toLocaleString('pl-PL');
+        document.getElementById('resAcc').textContent = `${acc}%`;
+        document.getElementById('resCombo').textContent = maxCombo;
+        document.getElementById('resPerf').textContent = counts.perfect;
+        document.getElementById('resGood').textContent = counts.great + counts.good;
+        document.getElementById('resMiss').textContent = counts.miss + counts.overstrum;
+
+        renderSongList();
+        document.getElementById('resultsOverlay').classList.add('active');
+      }
+
+      // =========================================================================
+      // 8. STRUM & FRET HIT DETECTION
+      // =========================================================================
+      function matchFretsForNote(note, heldArr) {
+        if (note.lanes.length === 1) {
+          const target = note.lanes[0];
+          if (!heldArr[target]) return false;
+          // Authentic guitar rule: holding a lower fret is fine, holding a higher fret overrides!
+          for (let l = target + 1; l < 5; l++) {
+            if (heldArr[l]) return false;
+          }
+          return true;
+        }
+        // Chord: exact set of lanes must be held
+        for (let l = 0; l < 5; l++) {
+          const shouldHold = note.lanes.includes(l);
+          if (heldArr[l] !== shouldHold) return false;
+        }
+        return true;
+      }
+
+      function triggerStrum() {
+        if (gameState !== 'playing') return;
+        strumPulse = 1.0;
+
+        // Find earliest unhit note inside the GOOD timing window
+        let bestNote = null;
+        let bestAbs = Infinity;
+
+        for (const n of notes) {
+          if (n.hit || n.missed) continue;
+          const diff = n.t - songTime;
+          if (diff > WIN_GOOD) break; // notes are sorted by t
+          const absDiff = Math.abs(diff);
+          if (absDiff <= WIN_GOOD && matchFretsForNote(n, heldFrets)) {
+            if (absDiff < bestAbs) {
+              bestAbs = absDiff;
+              bestNote = n;
+            }
+          }
+        }
+
+        if (bestNote) {
+          registerNoteHit(bestNote, bestAbs);
+        } else {
+          // Overstrum (strummed on empty space or wrong fret!)
+          counts.overstrum++;
+          combo = 0;
+          rockMeter = Math.max(0, rockMeter - 4.5);
+          missShake = 0.14;
+          playMissClunk();
+          setJudge('BŁĄD!', 'ZŁY PROG / ZA WCZEŚNIE', '#fb7185');
+          if (songGainNode && audioCtx) {
+            songGainNode.gain.setValueAtTime(0.45, audioCtx.currentTime);
+            songGainNode.gain.linearRampToValueAtTime(1.0, audioCtx.currentTime + 0.18);
+          }
+          syncHud();
+        }
+      }
+
+      function triggerDirectTapHit(lane) {
+        if (gameState !== 'playing') return;
+        let bestNote = null;
+        let bestAbs = Infinity;
+
+        for (const n of notes) {
+          if (n.hit || n.missed) continue;
+          const diff = n.t - songTime;
+          if (diff > WIN_GOOD) break;
+          if (!n.lanes.includes(lane)) continue;
+          const absDiff = Math.abs(diff);
+          if (absDiff <= WIN_GOOD && absDiff < bestAbs) {
+            bestAbs = absDiff;
+            bestNote = n;
+          }
+        }
+
+        if (bestNote) {
+          registerNoteHit(bestNote, bestAbs);
+        } else {
+          counts.overstrum++;
+          combo = 0;
+          rockMeter = Math.max(0, rockMeter - 3);
+          playMissClunk();
+          setJudge('PUDŁO', '', '#fb7185');
+          syncHud();
+        }
+      }
+
+      function registerNoteHit(n, absErr) {
+        n.hit = true;
+        if (n.dur > 0.12) n.sustaining = true;
+
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        const mult = getMultiplier();
+
+        let basePts = 50;
+        if (absErr <= WIN_PERFECT) {
+          counts.perfect++;
+          basePts = 100;
+          setJudge('PERFECT!', `+${100 * mult}`, '#4ade80');
+        } else if (absErr <= WIN_GREAT) {
+          counts.great++;
+          basePts = 75;
+          setJudge('GREAT!', `+${75 * mult}`, '#38bdf8');
+        } else {
+          counts.good++;
+          basePts = 50;
+          setJudge('GOOD', `+${50 * mult}`, '#facc15');
+        }
+
+        score += basePts * mult * n.lanes.length;
+        rockMeter = Math.min(100, rockMeter + 2.8);
+
+        if (n.star && !starActive) {
+          starMeter = Math.min(100, starMeter + 12);
+        }
+
+        n.lanes.forEach(l => {
+          fretFlash[l] = 1.0;
+          spawnSparks(l, LANE_COLORS[l], absErr <= WIN_PERFECT ? 14 : 8);
+        });
+
+        playHitTick();
+        if (songGainNode && audioCtx) {
+          songGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.03);
+        }
+        syncHud();
+      }
+
+      function activateStarPower() {
+        if (gameState !== 'playing' || starActive || starMeter < 50) return;
+        starActive = true;
+        playStarPowerSfx();
+        setJudge('⚡ STAR POWER! ⚡', 'MNOŻNIK x2', '#22d3ee');
+        syncHud();
+      }
+
+      // =========================================================================
+      // 9. EXPORT BUILT-IN SONG AS .WAV + .JSON PACK (FOR ./music/ SUBFOLDER)
+      // =========================================================================
+      function encodeWavBlob(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const dataLen = buffer.length * numCh * 2;
+        const ab = new ArrayBuffer(44 + dataLen);
+        const v = new DataView(ab);
+        const w = (off, str) => { for (let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i)); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + dataLen, true); w(8, 'WAVE');
+        w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+        v.setUint16(22, numCh, true); v.setUint32(24, buffer.sampleRate, true);
+        v.setUint32(28, buffer.sampleRate * numCh * 2, true);
+        v.setUint16(32, numCh * 2, true); v.setUint16(34, 16, true);
+        w(36, 'data'); v.setUint32(40, dataLen, true);
+
+        const chs = [];
+        for (let c = 0; c < numCh; c++) chs.push(buffer.getChannelData(c));
+        let p = 44;
+        for (let i = 0; i < buffer.length; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, chs[c][i]));
+            v.setInt16(p, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            p += 2;
+          }
+        }
+        return new Blob([ab], { type: 'audio/wav' });
+      }
+
+      async function exportSelectedTrackPack() {
+        const song = songsCatalog.find(s => s.id === selectedSongId);
+        if (!song) return;
+        const btn = document.getElementById('exportSongPackBtn');
+        const old = btn.textContent;
+        btn.textContent = '⏳ EKSPORT...';
+        btn.disabled = true;
+
+        try {
+          const { buffer, chart } = await prepareSongAssets(song, difficulty);
+          const safeId = song.id.replace(/[^a-z0-9_-]/gi, '_');
+
+          // 1. Download WAV audio file
+          const wavBlob = encodeWavBlob(buffer);
+          const wavUrl = URL.createObjectURL(wavBlob);
+          const a1 = document.createElement('a');
+          a1.href = wavUrl;
+          a1.download = `${safeId}.wav`;
+          a1.click();
+          URL.revokeObjectURL(wavUrl);
+
+          // 2. Download JSON chart file (ready to drop in ./music/)
+          const chartPayload = {
+            id: safeId,
+            title: song.title,
+            artist: song.artist,
+            bpm: song.bpm,
+            duration: Number(buffer.duration.toFixed(2)),
+            audio: `${safeId}.wav`,
+            difficulties: {
+              easy: song.source === 'builtin' ? buildBuiltinChart(song, 'easy').map(stripState) : chart.map(stripState),
+              medium: song.source === 'builtin' ? buildBuiltinChart(song, 'medium').map(stripState) : chart.map(stripState),
+              hard: song.source === 'builtin' ? buildBuiltinChart(song, 'hard').map(stripState) : chart.map(stripState)
+            }
+          };
+          const jsonBlob = new Blob([JSON.stringify(chartPayload, null, 2)], { type: 'application/json' });
+          const jsonUrl = URL.createObjectURL(jsonBlob);
+          setTimeout(() => {
+            const a2 = document.createElement('a');
+            a2.href = jsonUrl;
+            a2.download = `${safeId}.chart.json`;
+            a2.click();
+            URL.revokeObjectURL(jsonUrl);
+          }, 300);
+
+          folderStatusEl.innerHTML = `✅ Pobrano <code>${safeId}.wav</code> oraz <code>${safeId}.chart.json</code> — możesz je wrzucić prosto do folderu <code>./music/</code>!`;
+        } catch (err) {
+          alert('Błąd eksportu: ' + err.message);
+        } finally {
+          btn.textContent = old;
+          btn.disabled = false;
+        }
+      }
+
+      function stripState(n) {
+        return { t: Number(n.t.toFixed(3)), lanes: n.lanes, dur: Number(n.dur.toFixed(3)), star: n.star };
+      }
+
+      // =========================================================================
+      // 10. 3D PERSPECTIVE HIGHWAY RENDERER
+      // =========================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resizeCanvas).observe(stageWrap);
+      window.addEventListener('resize', resizeCanvas);
+
+      // Map (lane 0..4, progress p: 0 = hitline, 1 = top horizon) to screen (x, y, scale)
+      function getHighwayMetrics() {
+        const w = stageWrap.clientWidth || 640;
+        const h = stageWrap.clientHeight || 480;
+        const cx = w / 2;
+        const yTop = h * 0.08;
+        const yHit = h * 0.86;
+        const wTop = Math.min(w * 0.34, 155);
+        const wBot = Math.min(w * 0.88, 520);
+        return { w, h, cx, yTop, yHit, wTop, wBot };
+      }
+
+      function projectPoint(normX, p) {
+        // Perspective curve: notes accelerate visually as they approach bottom
+        const m = getHighwayMetrics();
+        const z = 1 - p; // 0 at horizon, 1 at hitline
+        const persp = Math.pow(Math.max(0, z), 1.65);
+        const y = m.yTop + (m.yHit - m.yTop) * persp;
+        const halfW = (m.wTop + (m.wBot - m.wTop) * persp) / 2;
+        const x = m.cx + normX * halfW;
+        const scale = 0.32 + 0.68 * persp;
+        return { x, y, scale, halfW };
+      }
+
+      function projectNote(lane, p) {
+        const normX = ((lane + 0.5) / 5) * 2 - 1;
+        return projectPoint(normX, p);
+      }
+
+      function renderFrame(ts) {
+        const m = getHighwayMetrics();
+        const { w, h, cx, yTop, yHit, wTop, wBot } = m;
+
+        // Background concert stage glow
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, starActive ? '#06243d' : '#140c29');
+        bgGrad.addColorStop(0.55, '#090d1b');
+        bgGrad.addColorStop(1, '#04060d');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        if (missShake > 0) {
+          const sx = (Math.random() - 0.5) * 10;
+          ctx.translate(sx, 0);
+        }
+
+        // Highway trapezoid board
+        const hGrad = ctx.createLinearGradient(0, yTop, 0, h);
+        hGrad.addColorStop(0, '#0a0f1f');
+        hGrad.addColorStop(0.5, '#121930');
+        hGrad.addColorStop(1, '#0b1020');
+
+        const botExtX = (wBot / 2) * 1.12;
+        ctx.beginPath();
+        ctx.moveTo(cx - wTop / 2, yTop);
+        ctx.lineTo(cx + wTop / 2, yTop);
+        ctx.lineTo(cx + botExtX, h);
+        ctx.lineTo(cx - botExtX, h);
+        ctx.closePath();
+        ctx.fillStyle = hGrad;
+        ctx.fill();
+
+        // Glowing side rails
+        const beatPulse = activeSong ? Math.max(0, 1 - ((songTime * (activeSong.bpm / 60)) % 1) * 2.5) : 0;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = starActive
+          ? `rgba(34, 211, 238, ${0.65 + beatPulse * 0.35})`
+          : `rgba(129, 140, 248, ${0.4 + beatPulse * 0.45})`;
+        ctx.beginPath();
+        ctx.moveTo(cx - wTop / 2, yTop); ctx.lineTo(cx - botExtX, h);
+        ctx.moveTo(cx + wTop / 2, yTop); ctx.lineTo(cx + botExtX, h);
+        ctx.stroke();
+
+        // Visible lookahead window in seconds
+        const approachTime = 1.45 / scrollSpeed;
+
+        // Scrolling horizontal beat bars
+        if (activeSong) {
+          const beatSec = 60 / activeSong.bpm;
+          const firstBeat = Math.floor(songTime / beatSec);
+          for (let b = firstBeat; b < firstBeat + 12; b++) {
+            const bt = b * beatSec;
+            const p = (bt - songTime) / approachTime;
+            if (p < -0.1 || p > 1.0) continue;
+            const left = projectPoint(-1, p);
+            const right = projectPoint(1, p);
+            ctx.strokeStyle = b % 4 === 0 ? 'rgba(255,255,255,0.28)' : 'rgba(148,163,184,0.12)';
+            ctx.lineWidth = b % 4 === 0 ? 2 : 1;
+            ctx.beginPath();
+            ctx.moveTo(left.x, left.y);
+            ctx.lineTo(right.x, right.y);
+            ctx.stroke();
+          }
+        }
+
+        // 5 Guitar strings + lane dividers
+        for (let i = 1; i < 5; i++) {
+          const nx = (i / 5) * 2 - 1;
+          const topP = projectPoint(nx, 1);
+          const botP = projectPoint(nx, -0.15);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(topP.x, topP.y);
+          ctx.lineTo(botP.x, botP.y);
+          ctx.stroke();
+        }
+
+        for (let lane = 0; lane < 5; lane++) {
+          const nx = ((lane + 0.5) / 5) * 2 - 1;
+          const topP = projectPoint(nx, 1);
+          const botP = projectPoint(nx, -0.15);
+          ctx.strokeStyle = heldFrets[lane] ? LANE_COLORS[lane] : 'rgba(203, 213, 225, 0.25)';
+          ctx.lineWidth = heldFrets[lane] ? 2.5 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(topP.x, topP.y);
+          ctx.lineTo(botP.x, botP.y);
+          ctx.stroke();
+        }
+
+        // Hit-line bar & 5 Fret Receptors
+        const hlLeft = projectPoint(-1, 0);
+        const hlRight = projectPoint(1, 0);
+        ctx.strokeStyle = strumPulse > 0.05 ? `rgba(250, 204, 21, ${0.4 + strumPulse * 0.6})` : 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = strumPulse > 0.05 ? 4 : 2;
+        ctx.beginPath();
+        ctx.moveTo(hlLeft.x, hlLeft.y);
+        ctx.lineTo(hlRight.x, hlRight.y);
+        ctx.stroke();
+
+        for (let lane = 0; lane < 5; lane++) {
+          const rec = projectNote(lane, 0);
+          const rx = (wBot / 10) * 0.72;
+          const ry = rx * 0.42;
+          const held = heldFrets[lane];
+          const flash = fretFlash[lane];
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(rec.x, rec.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fillStyle = held ? LANE_COLORS[lane] : 'rgba(10, 14, 28, 0.85)';
+          ctx.fill();
+          ctx.lineWidth = held ? 3.5 : 2.5;
+          ctx.strokeStyle = LANE_COLORS[lane];
+          ctx.stroke();
+
+          // Key number label inside receptor
+          ctx.fillStyle = held ? '#05070e' : '#e2e8f0';
+          ctx.font = `900 ${Math.max(11, Math.round(rx * 0.55))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(lane + 1), rec.x, rec.y + 1);
+
+          if (flash > 0) {
+            ctx.beginPath();
+            ctx.ellipse(rec.x, rec.y, rx * (1.2 + (1 - flash) * 0.4), ry * (1.3 + (1 - flash) * 0.4), 0, 0, Math.PI * 2);
+            ctx.fillStyle = starActive ? `rgba(34,211,238,${flash * 0.65})` : `rgba(255,255,255,${flash * 0.65})`;
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Draw Notes & Sustain Tails (back to front)
+        for (let i = notes.length - 1; i >= 0; i--) {
+          const n = notes[i];
+          if (n.missed && n.t + n.dur < songTime - 0.25) continue;
+          if (n.hit && !n.sustaining) continue;
+
+          const pHead = (n.t - songTime) / approachTime;
+          const pTail = (n.t + n.dur - songTime) / approachTime;
+          if (pHead > 1.02 || pTail < -0.15) continue;
+
+          n.lanes.forEach(lane => {
+            const col = (n.star && !starActive) ? '#38bdf8' : (starActive ? '#22d3ee' : LANE_COLORS[lane]);
+
+            // Sustain Tail Bar
+            if (n.dur > 0.12) {
+              const clampedHead = n.sustaining ? 0 : Math.max(-0.08, pHead);
+              const clampedTail = Math.min(1, pTail);
+              if (clampedTail > clampedHead) {
+                const a = projectNote(lane, clampedHead);
+                const b = projectNote(lane, clampedTail);
+                const wA = Math.max(4, (wBot / 10) * 0.28 * a.scale);
+                const wB = Math.max(2, (wBot / 10) * 0.28 * b.scale);
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(a.x - wA, a.y);
+                ctx.lineTo(a.x + wA, a.y);
+                ctx.lineTo(b.x + wB, b.y);
+                ctx.lineTo(b.x - wB, b.y);
+                ctx.closePath();
+                ctx.fillStyle = n.sustaining ? '#ffffff' : col;
+                ctx.globalAlpha = n.missed ? 0.25 : (n.sustaining ? 0.92 : 0.62);
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+
+            // Note Gem Head
+            if (!n.hit && pHead >= -0.12 && pHead <= 1.0) {
+              const pt = projectNote(lane, pHead);
+              const rx = (wBot / 10) * 0.68 * pt.scale;
+              const ry = rx * 0.44;
+
+              ctx.save();
+              ctx.globalAlpha = n.missed ? 0.3 : 1;
+
+              // Outer colored bevel disc
+              ctx.beginPath();
+              ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
+              ctx.fillStyle = col;
+              ctx.fill();
+              ctx.lineWidth = Math.max(1.5, 2.5 * pt.scale);
+              ctx.strokeStyle = '#ffffff';
+              ctx.stroke();
+
+              // Glossy center cap
+              ctx.beginPath();
+              ctx.ellipse(pt.x, pt.y - ry * 0.15, rx * 0.46, ry * 0.42, 0, 0, Math.PI * 2);
+              ctx.fillStyle = n.star ? '#e0f2fe' : 'rgba(255, 255, 255, 0.85)';
+              ctx.fill();
+
+              ctx.restore();
+            }
+          });
+        }
+
+        // Sparks / Particles
+        particles.forEach(pt => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.ttl * 2.5);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+          ctx.restore();
+        });
+
+        // Judgement Callout Text
+        if (judgeText.timer > 0) {
+          ctx.save();
+          const alpha = Math.min(1, judgeText.timer * 3);
+          ctx.globalAlpha = alpha;
+          ctx.textAlign = 'center';
+          ctx.font = `900 ${Math.round(Math.min(34, w * 0.06))}px Inter, sans-serif`;
+          ctx.fillStyle = judgeText.color;
+          ctx.shadowColor = judgeText.color;
+          ctx.shadowBlur = 14;
+          ctx.fillText(judgeText.text, cx, yHit - h * 0.18 - (0.58 - judgeText.timer) * 28);
+          if (judgeText.sub) {
+            ctx.font = '800 13px Inter, sans-serif';
+            ctx.fillStyle = '#f8fafc';
+            ctx.shadowBlur = 4;
+            ctx.fillText(judgeText.sub, cx, yHit - h * 0.18 + 20 - (0.58 - judgeText.timer) * 28);
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 11. SIMULATION UPDATE LOOP
+      // =========================================================================
+      function update(dt) {
+        if (strumPulse > 0) strumPulse = Math.max(0, strumPulse - dt * 6);
+        if (missShake > 0) missShake = Math.max(0, missShake - dt);
+        if (judgeText.timer > 0) judgeText.timer = Math.max(0, judgeText.timer - dt);
+        for (let i = 0; i < 5; i++) {
+          if (fretFlash[i] > 0) fretFlash[i] = Math.max(0, fretFlash[i] - dt * 5.5);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 460 * dt;
+          p.ttl -= dt;
+          if (p.ttl <= 0) particles.splice(i, 1);
+        }
+
+        if (gameState !== 'playing' || !audioCtx) return;
+
+        songTime = (audioCtx.currentTime - songStartCtxTime) + (audioOffsetMs / 1000);
+
+        // Star Power drain
+        if (starActive) {
+          starMeter -= dt * 11.5;
+          if (starMeter <= 0) {
+            starMeter = 0;
+            starActive = false;
+          }
+        }
+
+        // Check missed notes & sustain scoring
+        let hudDirty = false;
+        for (const n of notes) {
+          if (!n.hit && !n.missed && songTime > n.t + WIN_GOOD) {
+            n.missed = true;
+            counts.miss++;
+            combo = 0;
+            rockMeter = Math.max(0, rockMeter - 6.5);
+            missShake = 0.12;
+            setJudge('MISS', '', '#fb7185');
+            if (songGainNode) {
+              songGainNode.gain.setValueAtTime(0.45, audioCtx.currentTime);
+              songGainNode.gain.linearRampToValueAtTime(1.0, audioCtx.currentTime + 0.22);
+            }
+            hudDirty = true;
+          }
+
+          if (n.sustaining) {
+            const stillHolding = n.lanes.every(l => heldFrets[l]);
+            if (!stillHolding || songTime >= n.t + n.dur) {
+              n.sustaining = false;
+              n.sustainDone = true;
+            } else {
+              score += dt * 140 * getMultiplier() * n.lanes.length;
+              n.lanes.forEach(l => {
+                fretFlash[l] = 0.65;
+                if (Math.random() < 0.35) spawnSparks(l, LANE_COLORS[l], 1);
+              });
+              hudDirty = true;
+            }
+          }
+        }
+
+        if (rockMeter <= 0) {
+          finishSong(true);
+          return;
+        }
+
+        if (songTime >= songDuration + 0.35) {
+          finishSong(false);
+          return;
+        }
+
+        if (hudDirty || Math.floor(songTime * 15) !== Math.floor((songTime - dt) * 15)) {
+          syncHud();
+        }
+      }
+
+      // =========================================================================
+      // 12. INPUTS: KEYBOARD (1-5 + ARROWS ↑/↓) & MULTI-TOUCH MOBILE CONTROLS
+      // =========================================================================
+      function setFret(lane, isDown) {
+        if (heldFrets[lane] === isDown) return;
+        heldFrets[lane] = isDown;
+        updateTouchFretClasses();
+        if (isDown && strumMode === 'tap' && gameState === 'playing') {
+          triggerDirectTapHit(lane);
+        }
+      }
+
+      function updateTouchFretClasses() {
+        document.querySelectorAll('#mobFretsRow .fret-btn').forEach(btn => {
+          const l = Number(btn.dataset.lane);
+          btn.classList.toggle('held', heldFrets[l]);
+        });
+      }
+
+      window.addEventListener('keydown', e => {
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+        if (e.code === 'Escape' || e.code === 'KeyP') {
+          if (gameState === 'playing') pauseGame();
+          else if (gameState === 'paused') resumeGame();
+          return;
+        }
+        if (e.repeat) return;
+
+        // Frets 1–5 (and A S D F G fallback)
+        const idx1 = LANE_KEYS.indexOf(e.code);
+        const idx2 = LANE_ALT.indexOf(e.code);
+        const lane = idx1 !== -1 ? idx1 : idx2;
+        if (lane !== -1) {
+          setFret(lane, true);
+          return;
+        }
+
+        // Arrows Up/Down (or Enter) = STRUM activation!
+        if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Enter') {
+          if (gameState === 'playing') {
+            triggerStrum();
+          }
+          return;
+        }
+
+        // Space / Left / Right = Star Power
+        if (e.code === 'Space' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+          activateStarPower();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        const idx1 = LANE_KEYS.indexOf(e.code);
+        const idx2 = LANE_ALT.indexOf(e.code);
+        const lane = idx1 !== -1 ? idx1 : idx2;
+        if (lane !== -1) setFret(lane, false);
+      });
+
+      // Multi-touch Mobile Fret Buttons
+      document.querySelectorAll('#mobFretsRow .fret-btn').forEach(btn => {
+        const lane = Number(btn.dataset.lane);
+        const activePointers = new Set();
+
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          ensureAudio();
+          activePointers.add(e.pointerId);
+          try { btn.setPointerCapture(e.pointerId); } catch {}
+          setFret(lane, true);
+        }, { passive: false });
+
+        const release = e => {
+          activePointers.delete(e.pointerId);
+          if (activePointers.size === 0) setFret(lane, false);
+        };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
+      });
+
+      // Mobile Strum Bar (supports fast tapping OR swiping across!)
+      const mobStrumBtn = document.getElementById('mobStrumBtn');
+      mobStrumBtn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        ensureAudio();
+        mobStrumBtn.classList.add('pressed');
+        triggerStrum();
+      }, { passive: false });
+      const relStrum = () => mobStrumBtn.classList.remove('pressed');
+      mobStrumBtn.addEventListener('pointerup', relStrum);
+      mobStrumBtn.addEventListener('pointercancel', relStrum);
+      mobStrumBtn.addEventListener('pointerleave', relStrum);
+
+      document.getElementById('mobStarBtn').addEventListener('pointerdown', e => {
+        e.preventDefault();
+        activateStarPower();
+      }, { passive: false });
+
+      // =========================================================================
+      // 13. UI & FILE UPLOAD HANDLERS
+      // =========================================================================
+      document.getElementById('diffSelect').addEventListener('change', e => {
+        difficulty = e.target.value;
+        renderSongList();
+      });
+
+      document.getElementById('strumModeSelect').addEventListener('change', e => {
+        strumMode = e.target.value;
+        const isStrum = strumMode === 'strum';
+        document.getElementById('controlModeTag').textContent = isStrum
+          ? 'TRYB: 1-5 + STRZAŁKI ↑/↓'
+          : 'TRYB: BEZPOŚREDNIO 1-5';
+        mobStrumBtn.style.opacity = isStrum ? '1' : '0.4';
+      });
+
+      document.getElementById('speedSlider').addEventListener('input', e => {
+        scrollSpeed = Number(e.target.value);
+        document.getElementById('speedValLbl').textContent = `${scrollSpeed.toFixed(1)}x`;
+      });
+
+      document.getElementById('offsetSlider').addEventListener('input', e => {
+        audioOffsetMs = Number(e.target.value);
+        document.getElementById('offsetValLbl').textContent = `${audioOffsetMs > 0 ? '+' : ''}${audioOffsetMs} ms`;
+      });
+
+      document.getElementById('scanFolderBtn').addEventListener('click', scanMusicSubfolder);
+      document.getElementById('startSongBtn').addEventListener('click', startSelectedSong);
+      document.getElementById('exportSongPackBtn').addEventListener('click', exportSelectedTrackPack);
+
+      document.getElementById('importAudioBtn').addEventListener('click', () => {
+        document.getElementById('audioUploadInput').click();
+      });
+
+      document.getElementById('audioUploadInput').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          folderStatusEl.textContent = `Dekodowanie pliku ${file.name}...`;
+          const c = ensureAudio();
+          const ab = await file.arrayBuffer();
+          const decoded = await c.decodeAudioData(ab);
+          const id = 'upload_' + Date.now().toString(36);
+          const cleanName = file.name.replace(/\.[^/.]+$/, '');
+          const entry = {
+            id,
+            title: cleanName,
+            artist: 'Twój plik audio',
+            source: 'upload',
+            bpm: 128,
+            duration: decoded.duration,
+            audioBuffer: decoded
+          };
+          songsCatalog.unshift(entry);
+          selectedSongId = id;
+          folderStatusEl.innerHTML = `✅ Wczytano <b>${escapeHtml(file.name)}</b>! Gra automatycznie wygeneruje nuty z rytmu (możesz też podpiąć plik <code>.chart.json</code>).`;
+          renderSongList();
+        } catch (err) {
+          folderStatusEl.textContent = 'Nie udało się zdekodować pliku audio.';
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('importChartBtn').addEventListener('click', () => {
+        document.getElementById('chartUploadInput').click();
+      });
+
+      document.getElementById('chartUploadInput').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const txt = await file.text();
+          const json = JSON.parse(txt);
+          const song = songsCatalog.find(s => s.id === selectedSongId);
+          if (song) {
+            song.customChart = json;
+            if (json.bpm) song.bpm = Number(json.bpm);
+            folderStatusEl.innerHTML = `✅ Podpięto mapę nut <code>${escapeHtml(file.name)}</code> do utworu <b>${escapeHtml(song.title)}</b>!`;
+            renderSongList();
+          }
+        } catch {
+          folderStatusEl.textContent = 'Nieprawidłowy plik JSON z mapą nut.';
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('pauseBtn').addEventListener('click', () => {
+        if (gameState === 'playing') pauseGame();
+        else if (gameState === 'paused') resumeGame();
+      });
+      document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+      document.getElementById('restartBtn').addEventListener('click', startSelectedSong);
+      document.getElementById('playAgainBtn').addEventListener('click', startSelectedSong);
+
+      const openMenu = () => {
+        stopAudioSource();
+        gameState = 'menu';
+        document.getElementById('pauseOverlay').classList.remove('active');
+        document.getElementById('resultsOverlay').classList.remove('active');
+        document.getElementById('menuOverlay').classList.add('active');
+        renderSongList();
+      };
+      document.getElementById('menuBtn').addEventListener('click', openMenu);
+      document.getElementById('backMenuBtn').addEventListener('click', openMenu);
+      document.getElementById('resMenuBtn').addEventListener('click', openMenu);
+
+      document.getElementById('touchToggleBtn').addEventListener('click', e => {
+        const deck = document.getElementById('touchDeck');
+        deck.classList.toggle('show');
+        e.currentTarget.classList.toggle('active', deck.classList.contains('show'));
+        setTimeout(resizeCanvas, 30);
+      });
+
+      // Boot
+      resizeCanvas();
+      renderSongList();
+      scanMusicSubfolder();
+
+      let lastTs = performance.now();
+      function mainLoop(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        renderFrame(ts);
+        requestAnimationFrame(mainLoop);
+      }
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+                                                                                       </html>
