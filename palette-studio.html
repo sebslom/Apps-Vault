@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChromaLab · Palette, Gradient & Texture Studio</title>
+    <style>
+        :root {
+            --bg: #0b0d17;
+            --panel: #131727;
+            --panel-alt: #1b2036;
+            --border: #2a3150;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #7c5cff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .title {
+            font-size: 1.4rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, #a78bfa, #38bdf8, #f472b6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .subtitle { font-size: 0.82rem; color: var(--muted); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 18px;
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .card h2 {
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn, select {
+            background: var(--panel-alt);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 11px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+        }
+        .btn:hover { background: #262e4d; }
+        .btn-primary {
+            background: linear-gradient(135deg, #6d4aff, #0ea5e9);
+            border: none;
+        }
+        .btn.active {
+            background: var(--accent);
+            border-color: #a78bfa;
+        }
+        input[type="color"] {
+            width: 38px;
+            height: 32px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: none;
+            cursor: pointer;
+        }
+        input[type="range"] {
+            accent-color: #38bdf8;
+            flex: 1;
+            min-width: 90px;
+        }
+        .label-sm {
+            font-size: 0.74rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .swatches {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+            gap: 8px;
+            min-height: 112px;
+        }
+        .swatch {
+            border-radius: 10px;
+            padding: 10px 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.12);
+            transition: transform 0.12s;
+            position: relative;
+        }
+        .swatch:hover { transform: translateY(-2px); }
+        .swatch span {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(11, 13, 23, 0.72);
+            color: #fff;
+            padding: 2px 6px;
+            border-radius: 5px;
+        }
+        .preview-box {
+            height: 170px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 10px;
+        }
+        .code-out {
+            background: #080a12;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.72rem;
+            color: #cbd5e1;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 115px;
+            overflow-y: auto;
+        }
+        .tex-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 9px;
+        }
+        .tex-card {
+            height: 76px;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 6px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+            transition: border-color 0.15s, transform 0.12s;
+            background-color: #161b2e;
+        }
+        .tex-card:hover { transform: scale(1.03); }
+        .tex-card.active { border-color: #38bdf8; }
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            background: #0ea5e9;
+            color: #0b0d17;
+            font-weight: 800;
+            font-size: 0.8rem;
+            padding: 8px 14px;
+            border-radius: 999px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .toast.show { opacity: 1; }
+        .fs-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            display: none;
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 20px;
+            cursor: pointer;
+        }
+        .fs-modal.open { display: flex; }
+        .fs-hint {
+            background: rgba(11, 13, 23, 0.72);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.22);
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            backdrop-filter: blur(6px);
+        }
+        .mix-preview {
+            height: 54px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 800;
+            font-size: 0.9rem;
+            cursor: pointer;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+        }
+        .pro-groups {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+        .pro-group {
+            background: #0e1120;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px;
+        }
+        .pro-group-title {
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 6px;
+        }
+        .pro-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+        }
+        .pro-chip {
+            height: 26px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.12);
+            transition: transform 0.1s;
+        }
+        .pro-chip:hover { transform: scale(1.1); z-index: 2; }
+    </style>
+    <style id="dynAnimStyle"></style>
+</head>
+<body>
+    <header class="header">
+        <div>
+            <div class="title">ChromaLab Studio</div>
+            <div class="subtitle">Hex Palette Generator · Animated CSS Gradients · Texture Samples</div>
+        </div>
+        <button class="btn btn-primary" id="randomAllBtn">Randomize Palette</button>
+    </header>
+
+    <main class="grid">
+        <!-- 1. Palette Generator -->
+        <section class="card">
+            <h2>
+                <span>Color Palette</span>
+                <select id="harmonySel">
+                    <option value="mono">Monochrome</option>
+                    <option value="duo">Duo-Color</option>
+                    <option value="tri" selected>Tri-Color (Triadic)</option>
+                    <option value="comp">Complementary</option>
+                    <option value="analog">Analogous</option>
+                    <option value="split">Split-Comp</option>
+                    <option value="tetrad">Tetradic (4)</option>
+                </select>
+            </h2>
+            <div class="row">
+                <span class="label-sm">Base Hex:</span>
+                <input type="color" id="baseColor" value="#6842ff">
+                <span id="baseHexText" class="label-sm" style="font-family:monospace">#6842FF</span>
+                <button class="btn" id="copyPaletteBtn" style="margin-left:auto">Copy HEX List</button>
+            </div>
+            <div class="swatches" id="swatchBox"></div>
+            <div class="label-sm">Click any swatch to copy its HEX code.</div>
+        </section>
+
+        <!-- 2. Gradient & Animation Generator -->
+        <section class="card">
+            <h2>
+                <span>Gradient & Motion</span>
+                <div class="row">
+                    <button class="btn active" id="animToggleBtn">Animation: ON</button>
+                    <button class="btn" id="fullscreenBtn">Fullscreen</button>
+                </div>
+            </h2>
+            <div class="preview-box" id="gradPreview"></div>
+            <div class="row">
+                <select id="gradType">
+                    <option value="linear">Linear</option>
+                    <option value="radial">Radial</option>
+                    <option value="conic">Conic</option>
+                </select>
+                <span class="label-sm">Angle: <span id="angleVal">135°</span></span>
+                <input type="range" id="angleRange" min="0" max="360" value="135">
+                <span class="label-sm">Speed: <span id="speedVal">6s</span></span>
+                <input type="range" id="speedRange" min="2" max="16" value="6">
+            </div>
+            <div class="code-out" id="gradCssOut"></div>
+            <button class="btn btn-primary" id="copyGradBtn">Copy Gradient CSS</button>
+        </section>
+
+        <!-- 3. Color Mixer & Designer Palette -->
+        <section class="card">
+            <h2>
+                <span>Color Mixer</span>
+                <button class="btn" id="saveMixBtn">Save to Palette</button>
+            </h2>
+            <div class="row">
+                <input type="color" id="mixA" value="#ff4d6d" aria-label="Color A">
+                <input type="range" id="mixRatio" min="0" max="100" value="50">
+                <input type="color" id="mixB" value="#38bdf8" aria-label="Color B">
+                <span class="label-sm" id="mixRatioVal">50%</span>
+            </div>
+            <div class="mix-preview" id="mixPreview" title="Click to copy HEX">#9A85B2</div>
+            <div class="label-sm" id="mixMeta">RGB: — · HSL: —</div>
+            <div class="label-sm" style="margin-top:4px">Saved Swatches (click to copy, right-click to remove):</div>
+            <div class="pro-row" id="savedRow" style="grid-template-columns: repeat(8, 1fr);"></div>
+        </section>
+
+        <!-- 4. Artist Curated Palette -->
+        <section class="card" style="grid-column: 1 / -1;">
+            <h2><span>Designer Color Palettes (Click to copy or Shift+Click as Base)</span></h2>
+            <div class="pro-groups" id="proGroups"></div>
+        </section>
+
+        <!-- 5. Texture Samples -->
+        <section class="card" style="grid-column: 1 / -1;">
+            <h2>
+                <span>CSS Texture Samples (Overlay on Gradient)</span>
+                <button class="btn" id="copyTexBtn">Copy Texture CSS</button>
+            </h2>
+            <div class="row">
+                <span class="label-sm">Opacity: <span id="texOpVal">0.22</span></span>
+                <input type="range" id="texOpRange" min="0.05" max="0.6" step="0.01" value="0.22" style="max-width:220px">
+                <span class="label-sm">Scale: <span id="texScaleVal">24px</span></span>
+                <input type="range" id="texScaleRange" min="10" max="64" step="2" value="24" style="max-width:220px">
+            </div>
+            <div class="tex-grid" id="texGrid"></div>
+            <div class="code-out" id="texCssOut"></div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast">Copied!</div>
+    <div class="fs-modal" id="fsModal">
+        <div class="fs-hint">Fullscreen Gradient · Click anywhere or press ESC to exit</div>
+    </div>
+
+    <script>
+        const baseColorEl = document.getElementById('baseColor');
+        const baseHexText = document.getElementById('baseHexText');
+        const harmonySel = document.getElementById('harmonySel');
+        const swatchBox = document.getElementById('swatchBox');
+        const randomAllBtn = document.getElementById('randomAllBtn');
+        const copyPaletteBtn = document.getElementById('copyPaletteBtn');
+
+        const gradPreview = document.getElementById('gradPreview');
+        const gradType = document.getElementById('gradType');
+        const angleRange = document.getElementById('angleRange');
+        const angleVal = document.getElementById('angleVal');
+        const speedRange = document.getElementById('speedRange');
+        const speedVal = document.getElementById('speedVal');
+        const animToggleBtn = document.getElementById('animToggleBtn');
+        const gradCssOut = document.getElementById('gradCssOut');
+        const copyGradBtn = document.getElementById('copyGradBtn');
+        const dynAnimStyle = document.getElementById('dynAnimStyle');
+
+        const texGrid = document.getElementById('texGrid');
+        const texOpRange = document.getElementById('texOpRange');
+        const texOpVal = document.getElementById('texOpVal');
+        const texScaleRange = document.getElementById('texScaleRange');
+        const texScaleVal = document.getElementById('texScaleVal');
+        const texCssOut = document.getElementById('texCssOut');
+        const copyTexBtn = document.getElementById('copyTexBtn');
+        const toast = document.getElementById('toast');
+
+        let currentPalette = [];
+        let animOn = true;
+        let selectedTex = 'none';
+
+        const TEXTURES = [
+            { id: 'none', name: 'None', css: () => ({ backgroundImage: 'none', backgroundSize: 'auto' }) },
+            { id: 'dots', name: 'Dots', css: (op, sc) => ({ backgroundImage: `radial-gradient(rgba(255,255,255,${op}) 1.5px, transparent 1.5px)`, backgroundSize: `${sc}px ${sc}px` }) },
+            { id: 'grid', name: 'Grid', css: (op, sc) => ({ backgroundImage: `linear-gradient(rgba(255,255,255,${op}) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,${op}) 1px, transparent 1px)`, backgroundSize: `${sc}px ${sc}px` }) },
+            { id: 'stripes', name: 'Diagonal', css: (op, sc) => ({ backgroundImage: `repeating-linear-gradient(45deg, rgba(255,255,255,${op}) 0 2px, transparent 2px ${sc/2}px)`, backgroundSize: 'auto' }) },
+            { id: 'checker', name: 'Checker', css: (op, sc) => ({ backgroundImage: `linear-gradient(45deg, rgba(255,255,255,${op}) 25%, transparent 25%), linear-gradient(-45deg, rgba(255,255,255,${op}) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(255,255,255,${op}) 75%), linear-gradient(-45deg, transparent 75%, rgba(255,255,255,${op}) 75%)`, backgroundSize: `${sc}px ${sc}px`, backgroundPosition: `0 0, 0 ${sc/2}px, ${sc/2}px -${sc/2}px, -${sc/2}px 0` }) },
+            { id: 'carbon', name: 'Carbon', css: (op, sc) => ({ backgroundImage: `radial-gradient(rgba(0,0,0,${op*1.3}) 15%, transparent 16%), radial-gradient(rgba(255,255,255,${op*0.6}) 15%, transparent 16%)`, backgroundSize: `${sc}px ${sc}px`, backgroundPosition: `0 0, ${sc/2}px ${sc/2}px` }) },
+            { id: 'scanlines', name: 'Scanlines', css: (op, sc) => ({ backgroundImage: `repeating-linear-gradient(0deg, rgba(0,0,0,${op}) 0 2px, transparent 2px ${Math.max(4, Math.floor(sc/4))}px)`, backgroundSize: 'auto' }) },
+            { id: 'plus', name: 'Crosshatch', css: (op, sc) => ({ backgroundImage: `repeating-linear-gradient(45deg, rgba(255,255,255,${op*0.6}) 0 1px, transparent 1px ${sc/2}px), repeating-linear-gradient(-45deg, rgba(255,255,255,${op*0.6}) 0 1px, transparent 1px ${sc/2}px)`, backgroundSize: 'auto' }) }
+        ];
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 1200);
+        }
+
+        function copyText(txt, msg = 'Copied!') {
+            navigator.clipboard?.writeText(txt).catch(() => {});
+            showToast(msg);
+        }
+
+        function hexToHsl(hex) {
+            let r = parseInt(hex.slice(1, 3), 16) / 255;
+            let g = parseInt(hex.slice(3, 5), 16) / 255;
+            let b = parseInt(hex.slice(5, 7), 16) / 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h = 0, s = 0, l = (max + min) / 2;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return [h * 360, s * 100, l * 100];
+        }
+
+        function hslToHex(h, s, l) {
+            h = ((h % 360) + 360) % 360;
+            s = Math.max(0, Math.min(100, s)) / 100;
+            l = Math.max(0, Math.min(100, l)) / 100;
+            const k = n => (n + h / 30) % 12;
+            const a = s * Math.min(l, 1 - l);
+            const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+            const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+            return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+        }
+
+        function generatePalette() {
+            const hex = baseColorEl.value;
+            baseHexText.textContent = hex.toUpperCase();
+            const [h, s, l] = hexToHsl(hex);
+            const mode = harmonySel.value;
+
+            if (mode === 'mono') {
+                currentPalette = [
+                    hslToHex(h, s, Math.max(12, l - 28)),
+                    hslToHex(h, s, Math.max(18, l - 14)),
+                    hex,
+                    hslToHex(h, Math.max(20, s - 8), Math.min(82, l + 16)),
+                    hslToHex(h, Math.max(18, s - 16), Math.min(92, l + 28))
+                ];
+            } else if (mode === 'duo') {
+                currentPalette = [hex, hslToHex(h + 150, s, l)];
+            } else if (mode === 'tri') {
+                currentPalette = [hex, hslToHex(h + 120, s, l), hslToHex(h + 240, s, l)];
+            } else if (mode === 'comp') {
+                currentPalette = [hex, hslToHex(h, s, Math.min(80, l + 16)), hslToHex(h + 180, s, l)];
+            } else if (mode === 'analog') {
+                currentPalette = [hslToHex(h - 32, s, l), hex, hslToHex(h + 32, s, l), hslToHex(h + 60, s, Math.min(78, l + 8))];
+            } else if (mode === 'split') {
+                currentPalette = [hex, hslToHex(h + 150, s, l), hslToHex(h + 210, s, l)];
+            } else {
+                currentPalette = [hex, hslToHex(h + 90, s, l), hslToHex(h + 180, s, l), hslToHex(h + 270, s, l)];
+            }
+
+            swatchBox.innerHTML = '';
+            currentPalette.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'swatch';
+                div.style.background = c;
+                div.innerHTML = `<span>${c.toUpperCase()}</span>`;
+                div.addEventListener('click', () => copyText(c.toUpperCase(), `Copied ${c.toUpperCase()}`));
+                swatchBox.appendChild(div);
+            });
+            updateGradient();
+        }
+
+        function updateGradient() {
+            const type = gradType.value;
+            const angle = angleRange.value;
+            const speed = speedRange.value;
+            angleVal.textContent = `${angle}°`;
+            speedVal.textContent = `${speed}s`;
+
+            const stops = currentPalette.join(', ');
+            let bgGrad = '';
+            if (type === 'linear') bgGrad = `linear-gradient(${angle}deg, ${stops})`;
+            else if (type === 'radial') bgGrad = `radial-gradient(circle, ${stops})`;
+            else bgGrad = `conic-gradient(from ${angle}deg, ${stops}, ${currentPalette[0]})`;
+
+            const tex = TEXTURES.find(t => t.id === selectedTex);
+            const op = parseFloat(texOpRange.value);
+            const sc = parseInt(texScaleRange.value, 10);
+            texOpVal.textContent = op.toFixed(2);
+            texScaleVal.textContent = `${sc}px`;
+            const tStyle = tex.css(op, sc);
+
+            const bgLayers = tStyle.backgroundImage !== 'none'
+                ? `${tStyle.backgroundImage}, ${bgGrad}`
+                : bgGrad;
+
+            gradPreview.style.backgroundImage = bgLayers;
+            gradPreview.style.backgroundSize = animOn
+                ? (tStyle.backgroundImage !== 'none' ? `${tStyle.backgroundSize}, 300% 300%` : '300% 300%')
+                : (tStyle.backgroundImage !== 'none' ? `${tStyle.backgroundSize}, 100% 100%` : '100% 100%');
+
+            fsModal.style.backgroundImage = bgLayers;
+            fsModal.style.backgroundSize = gradPreview.style.backgroundSize;
+
+            dynAnimStyle.textContent = animOn ? `
+                @keyframes chromaShift {
+                    0% { background-position: 0% 50%; }
+                    50% { background-position: 100% 50%; }
+                    100% { background-position: 0% 50%; }
+                }
+                #gradPreview, #fsModal { animation: chromaShift ${speed}s ease infinite; }
+            ` : `#gradPreview, #fsModal { animation: none; background-position: 0% 0%; }`;
+
+            const cssText = animOn
+                ? `background: ${bgGrad};\nbackground-size: 300% 300%;\nanimation: chromaShift ${speed}s ease infinite;\n@keyframes chromaShift {\n  0% { background-position: 0% 50%; }\n  50% { background-position: 100% 50%; }\n  100% { background-position: 0% 50%; }\n}`
+                : `background: ${bgGrad};`;
+            gradCssOut.textContent = cssText;
+
+            texCssOut.textContent = tStyle.backgroundImage === 'none'
+                ? '/* Select a texture sample above */'
+                : `background-image: ${tStyle.backgroundImage};\nbackground-size: ${tStyle.backgroundSize};`;
+        }
+
+        function buildTextures() {
+            texGrid.innerHTML = '';
+            const op = parseFloat(texOpRange.value);
+            const sc = parseInt(texScaleRange.value, 10);
+            TEXTURES.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'tex-card' + (t.id === selectedTex ? ' active' : '');
+                const st = t.css(op, sc);
+                div.style.backgroundImage = st.backgroundImage;
+                div.style.backgroundSize = st.backgroundSize;
+                if (st.backgroundPosition) div.style.backgroundPosition = st.backgroundPosition;
+                div.textContent = t.name;
+                div.addEventListener('click', () => {
+                    selectedTex = t.id;
+                    buildTextures();
+                    updateGradient();
+                });
+                texGrid.appendChild(div);
+            });
+        }
+
+        randomAllBtn.addEventListener('click', () => {
+            const rnd = Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+            baseColorEl.value = '#' + rnd;
+            generatePalette();
+        });
+        baseColorEl.addEventListener('input', generatePalette);
+        harmonySel.addEventListener('change', generatePalette);
+        gradType.addEventListener('change', updateGradient);
+        angleRange.addEventListener('input', updateGradient);
+        speedRange.addEventListener('input', updateGradient);
+        texOpRange.addEventListener('input', () => { buildTextures(); updateGradient(); });
+        texScaleRange.addEventListener('input', () => { buildTextures(); updateGradient(); });
+
+        animToggleBtn.addEventListener('click', () => {
+            animOn = !animOn;
+            animToggleBtn.textContent = `Animation: ${animOn ? 'ON' : 'OFF'}`;
+            animToggleBtn.classList.toggle('active', animOn);
+            updateGradient();
+        });
+
+        copyPaletteBtn.addEventListener('click', () => copyText(currentPalette.map(c => c.toUpperCase()).join(', '), 'Palette copied!'));
+        copyGradBtn.addEventListener('click', () => copyText(gradCssOut.textContent, 'Gradient CSS copied!'));
+        copyTexBtn.addEventListener('click', () => copyText(texCssOut.textContent, 'Texture CSS copied!'));
+
+        // Fullscreen gradient viewer
+        const fsModal = document.getElementById('fsModal');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        fullscreenBtn.addEventListener('click', () => {
+            fsModal.classList.add('open');
+            fsModal.requestFullscreen?.().catch(() => {});
+        });
+        function closeFs() {
+            fsModal.classList.remove('open');
+            if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        }
+        fsModal.addEventListener('click', closeFs);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && fsModal.classList.contains('open')) closeFs();
+        });
+
+        // Color Mixer
+        const mixA = document.getElementById('mixA');
+        const mixB = document.getElementById('mixB');
+        const mixRatio = document.getElementById('mixRatio');
+        const mixRatioVal = document.getElementById('mixRatioVal');
+        const mixPreview = document.getElementById('mixPreview');
+        const mixMeta = document.getElementById('mixMeta');
+        const saveMixBtn = document.getElementById('saveMixBtn');
+        const savedRow = document.getElementById('savedRow');
+        let lastMixedHex = '#9a85b2';
+        let savedSwatches = ['#ff4d6d', '#38bdf8', '#7c5cff', '#facc15'];
+
+        function updateMixer() {
+            const t = parseInt(mixRatio.value, 10) / 100;
+            mixRatioVal.textContent = `${mixRatio.value}%`;
+            const parseHex = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+            const a = parseHex(mixA.value);
+            const b = parseHex(mixB.value);
+            const r = Math.round(a[0] * (1 - t) + b[0] * t);
+            const g = Math.round(a[1] * (1 - t) + b[1] * t);
+            const bl = Math.round(a[2] * (1 - t) + b[2] * t);
+            const hex = '#' + [r, g, bl].map(v => v.toString(16).padStart(2, '0')).join('');
+            lastMixedHex = hex.toUpperCase();
+            const [h, s, l] = hexToHsl(hex);
+            mixPreview.style.background = hex;
+            mixPreview.textContent = lastMixedHex;
+            mixMeta.textContent = `RGB(${r}, ${g}, ${bl}) · HSL(${Math.round(h)}°, ${Math.round(s)}%, ${Math.round(l)}%)`;
+        }
+
+        function renderSavedSwatches() {
+            savedRow.innerHTML = '';
+            savedSwatches.forEach((c, idx) => {
+                const chip = document.createElement('div');
+                chip.className = 'pro-chip';
+                chip.style.background = c;
+                chip.title = `${c.toUpperCase()} (Click copy, Right-click delete)`;
+                chip.addEventListener('click', () => copyText(c.toUpperCase(), `Copied ${c.toUpperCase()}`));
+                chip.addEventListener('contextmenu', e => {
+                    e.preventDefault();
+                    savedSwatches.splice(idx, 1);
+                    renderSavedSwatches();
+                });
+                savedRow.appendChild(chip);
+            });
+        }
+
+        mixA.addEventListener('input', updateMixer);
+        mixB.addEventListener('input', updateMixer);
+        mixRatio.addEventListener('input', updateMixer);
+        mixPreview.addEventListener('click', () => copyText(lastMixedHex, `Copied ${lastMixedHex}`));
+        saveMixBtn.addEventListener('click', () => {
+            if (!savedSwatches.includes(lastMixedHex)) savedSwatches.push(lastMixedHex);
+            renderSavedSwatches();
+            showToast(`Saved ${lastMixedHex}`);
+        });
+
+        // Designer / Artist curated palettes
+        const PRO_PALETTES = {
+            'Cyber UI': ['#0f172a', '#6366f1', '#22d3ee', '#e879f9', '#f8fafc'],
+            'Sunset': ['#2d1b36', '#9b2335', '#ef4444', '#f97316', '#fde047'],
+            'Forest': ['#0b2618', '#166534', '#22c55e', '#a3e635', '#ecfccb'],
+            'Ocean': ['#082f49', '#0369a1', '#0ea5e9', '#7dd3fc', '#e0f2fe'],
+            'Pastel': ['#fecdd3', '#fed7aa', '#fef08a', '#bbf7d0', '#bfdbfe'],
+            'Earth': ['#292524', '#78350f', '#b45309', '#d6d3d1', '#fafaf9']
+        };
+        const proGroups = document.getElementById('proGroups');
+        Object.entries(PRO_PALETTES).forEach(([name, colors]) => {
+            const box = document.createElement('div');
+            box.className = 'pro-group';
+            box.innerHTML = `<div class="pro-group-title">${name}</div>`;
+            const row = document.createElement('div');
+            row.className = 'pro-row';
+            colors.forEach(c => {
+                const chip = document.createElement('div');
+                chip.className = 'pro-chip';
+                chip.style.background = c;
+                chip.title = `${c.toUpperCase()} (Shift+Click = Set Base)`;
+                chip.addEventListener('click', e => {
+                    if (e.shiftKey) {
+                        baseColorEl.value = c;
+                        generatePalette();
+                        showToast(`Base set to ${c.toUpperCase()}`);
+                    } else {
+                        copyText(c.toUpperCase(), `Copied ${c.toUpperCase()}`);
+                    }
+                });
+                row.appendChild(chip);
+            });
+            box.appendChild(row);
+            proGroups.appendChild(box);
+        });
+
+        updateMixer();
+        renderSavedSwatches();
+        buildTextures();
+        generatePalette();
+    </script>
+</body>
+</html>

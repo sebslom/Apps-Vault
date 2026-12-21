@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LayerBoard Animator · AppsVault</title>
+    <style>
+        :root {
+            --bg: #0c0e17;
+            --panel: #141827;
+            --panel-alt: #1c2238;
+            --border: #2a3354;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #7c5cff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .brand { font-weight: 900; font-size: 1rem; color: #a78bfa; }
+        .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .btn, select {
+            background: var(--panel-alt);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 5px 9px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+        }
+        .btn:hover { background: #262f4d; }
+        .btn.active { background: var(--accent); border-color: #a78bfa; }
+        .btn-primary { background: linear-gradient(135deg, #6d4aff, #0ea5e9); border: none; }
+        input[type="color"] { width: 32px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
+        input[type="range"] { width: 78px; accent-color: #38bdf8; }
+        .workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        .side-layers {
+            width: 195px;
+            background: var(--panel);
+            border-right: 1px solid var(--border);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .label {
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+        }
+        .layer-item {
+            background: var(--panel-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+        .layer-item.active { border-color: #38bdf8; background: #222c4a; }
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            background: #080a10;
+            overflow: hidden;
+            position: relative;
+        }
+        .board-wrap {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 20px 55px rgba(0,0,0,0.7);
+            border: 2px solid #2b3557;
+            max-width: 100%;
+            max-height: 100%;
+        }
+        canvas {
+            display: block;
+            cursor: crosshair;
+            touch-action: none;
+            max-width: 100%;
+            max-height: 100%;
+        }
+        .timeline {
+            background: var(--panel);
+            border-top: 1px solid var(--border);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            overflow-x: auto;
+        }
+        .frames-strip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            overflow-x: auto;
+        }
+        .frame-chip {
+            min-width: 58px;
+            height: 36px;
+            background: var(--panel-alt);
+            border: 2px solid var(--border);
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .frame-chip.active { border-color: #facc15; color: #facc15; }
+        @media (max-width: 720px) {
+            .workspace { flex-direction: column; }
+            .side-layers { width: 100%; flex-direction: row; border-right: none; border-bottom: 1px solid var(--border); max-height: 85px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">LayerBoard Animator</div>
+        <div class="row">
+            <button class="btn active" data-tool="brush">Brush</button>
+            <button class="btn" data-tool="eraser">Eraser</button>
+            <button class="btn" data-tool="line">Line</button>
+            <button class="btn" data-tool="rect">Rect</button>
+            <button class="btn" data-tool="circle">Circle</button>
+            <input type="color" id="colorInput" value="#38bdf8" title="Stroke Color">
+            <input type="range" id="sizeRange" min="1" max="36" value="5" title="Brush Size">
+            <select id="bgSelect" title="Background">
+                <option value="dark">BG: Dark</option>
+                <option value="light">BG: White</option>
+                <option value="grid">BG: Grid</option>
+                <option value="dots">BG: Dots</option>
+                <option value="chalk">BG: Chalk</option>
+            </select>
+            <button class="btn" id="clearLayerBtn">Clear Layer</button>
+            <button class="btn btn-primary" id="exportPngBtn">Export PNG</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="side-layers">
+            <div class="row" style="justify-content:space-between">
+                <span class="label">Layers</span>
+                <button class="btn" id="addLayerBtn">+ Layer</button>
+            </div>
+            <div id="layersList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </aside>
+
+        <main class="canvas-area">
+            <div class="board-wrap">
+                <canvas id="view" width="760" height="440"></canvas>
+            </div>
+        </main>
+    </div>
+
+    <footer class="timeline">
+        <div class="row">
+            <button class="btn btn-primary" id="playBtn">▶ Play</button>
+            <button class="btn" id="onionBtn">Onion Skin</button>
+            <span class="label">FPS: <span id="fpsVal">6</span></span>
+            <input type="range" id="fpsRange" min="1" max="20" value="6">
+        </div>
+        <div class="frames-strip" id="framesStrip"></div>
+        <div class="row">
+            <button class="btn" id="addFrameBtn">+ Frame</button>
+            <button class="btn" id="dupFrameBtn">Duplicate</button>
+            <button class="btn" id="delFrameBtn">Delete</button>
+        </div>
+    </footer>
+
+    <script>
+        const W = 760, H = 440;
+        const view = document.getElementById('view');
+        const vctx = view.getContext('2d');
+
+        let tool = 'brush';
+        let color = '#38bdf8';
+        let brushSize = 5;
+        let bgMode = 'dark';
+        let onionSkin = false;
+        let playing = false;
+        let fps = 6;
+        let playTimer = null;
+
+        let layerNames = ['Background Ink', 'Main Art'];
+        let layerVisible = [true, true];
+        let activeLayer = 1;
+        let frames = []; // Each frame is an array of offscreen canvases (one per layer)
+        let curFrame = 0;
+
+        let drawing = false;
+        let startX = 0, startY = 0;
+        let lastX = 0, lastY = 0;
+        let previewSnap = null;
+
+        function makeLayerCanvas() {
+            const c = document.createElement('canvas');
+            c.width = W;
+            c.height = H;
+            return c;
+        }
+
+        function createFrame() {
+            return layerNames.map(() => makeLayerCanvas());
+        }
+
+        function drawBackground(ctx) {
+            if (bgMode === 'light') {
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, W, H);
+            } else if (bgMode === 'chalk') {
+                ctx.fillStyle = '#1b4332';
+                ctx.fillRect(0, 0, W, H);
+            } else {
+                ctx.fillStyle = '#101422';
+                ctx.fillRect(0, 0, W, H);
+            }
+            if (bgMode === 'grid') {
+                ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+                ctx.lineWidth = 1;
+                for (let x = 0; x <= W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+                for (let y = 0; y <= H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+            } else if (bgMode === 'dots') {
+                ctx.fillStyle = 'rgba(148,163,184,0.28)';
+                for (let x = 14; x < W; x += 28) for (let y = 14; y < H; y += 28) {
+                    ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+        }
+
+        function render() {
+            drawBackground(vctx);
+
+            // Onion skin previous frame
+            if (onionSkin && !playing && curFrame > 0) {
+                vctx.save();
+                vctx.globalAlpha = 0.28;
+                frames[curFrame - 1].forEach((lc, i) => {
+                    if (layerVisible[i]) vctx.drawImage(lc, 0, 0);
+                });
+                vctx.restore();
+            }
+
+            // Current frame layers
+            frames[curFrame].forEach((lc, i) => {
+                if (layerVisible[i]) vctx.drawImage(lc, 0, 0);
+            });
+        }
+
+        function renderLayersUI() {
+            const list = document.getElementById('layersList');
+            list.innerHTML = '';
+            for (let i = layerNames.length - 1; i >= 0; i--) {
+                const row = document.createElement('div');
+                row.className = 'layer-item' + (i === activeLayer ? ' active' : '');
+                row.innerHTML = `<span>${layerNames[i]}</span>`;
+                const visBtn = document.createElement('button');
+                visBtn.className = 'btn';
+                visBtn.style.padding = '2px 6px';
+                visBtn.textContent = layerVisible[i] ? '👁' : '🚫';
+                visBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    layerVisible[i] = !layerVisible[i];
+                    renderLayersUI();
+                    render();
+                });
+                row.appendChild(visBtn);
+                row.addEventListener('click', () => {
+                    activeLayer = i;
+                    renderLayersUI();
+                });
+                list.appendChild(row);
+            }
+        }
+
+        function renderFramesUI() {
+            const strip = document.getElementById('framesStrip');
+            strip.innerHTML = '';
+            frames.forEach((_, i) => {
+                const chip = document.createElement('div');
+                chip.className = 'frame-chip' + (i === curFrame ? ' active' : '');
+                chip.textContent = `F${i + 1}`;
+                chip.addEventListener('click', () => {
+                    curFrame = i;
+                    renderFramesUI();
+                    render();
+                });
+                strip.appendChild(chip);
+            });
+        }
+
+        function getPos(e) {
+            const r = view.getBoundingClientRect();
+            return [
+                ((e.clientX - r.left) / r.width) * W,
+                ((e.clientY - r.top) / r.height) * H
+            ];
+        }
+
+        view.addEventListener('pointerdown', e => {
+            if (playing) return;
+            view.setPointerCapture(e.pointerId);
+            drawing = true;
+            [startX, startY] = getPos(e);
+            lastX = startX; lastY = startY;
+            const lctx = frames[curFrame][activeLayer].getContext('2d');
+            if (tool === 'brush' || tool === 'eraser') {
+                lctx.save();
+                lctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+                lctx.fillStyle = color;
+                lctx.beginPath();
+                lctx.arc(startX, startY, brushSize / 2, 0, Math.PI * 2);
+                lctx.fill();
+                lctx.restore();
+                render();
+            } else {
+                previewSnap = lctx.getImageData(0, 0, W, H);
+            }
+        });
+
+        view.addEventListener('pointermove', e => {
+            if (!drawing) return;
+            const [x, y] = getPos(e);
+            const lctx = frames[curFrame][activeLayer].getContext('2d');
+            if (tool === 'brush' || tool === 'eraser') {
+                lctx.save();
+                lctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+                lctx.strokeStyle = color;
+                lctx.lineWidth = brushSize;
+                lctx.lineCap = 'round';
+                lctx.lineJoin = 'round';
+                lctx.beginPath();
+                lctx.moveTo(lastX, lastY);
+                lctx.lineTo(x, y);
+                lctx.stroke();
+                lctx.restore();
+                lastX = x; lastY = y;
+                render();
+            } else if (previewSnap) {
+                lctx.putImageData(previewSnap, 0, 0);
+                lctx.save();
+                lctx.strokeStyle = color;
+                lctx.lineWidth = brushSize;
+                lctx.lineCap = 'round';
+                if (tool === 'line') {
+                    lctx.beginPath(); lctx.moveTo(startX, startY); lctx.lineTo(x, y); lctx.stroke();
+                } else if (tool === 'rect') {
+                    lctx.strokeRect(startX, startY, x - startX, y - startY);
+                } else if (tool === 'circle') {
+                    const rx = (x - startX) / 2, ry = (y - startY) / 2;
+                    lctx.beginPath(); lctx.ellipse(startX + rx, startY + ry, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2); lctx.stroke();
+                }
+                lctx.restore();
+                render();
+            }
+        });
+
+        view.addEventListener('pointerup', () => { drawing = false; previewSnap = null; });
+
+        document.querySelectorAll('[data-tool]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                tool = btn.dataset.tool;
+                document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b === btn));
+            });
+        });
+
+        document.getElementById('colorInput').addEventListener('input', e => color = e.target.value);
+        document.getElementById('sizeRange').addEventListener('input', e => brushSize = parseInt(e.target.value, 10));
+        document.getElementById('bgSelect').addEventListener('change', e => { bgMode = e.target.value; render(); });
+        document.getElementById('clearLayerBtn').addEventListener('click', () => {
+            frames[curFrame][activeLayer].getContext('2d').clearRect(0, 0, W, H);
+            render();
+        });
+
+        document.getElementById('addLayerBtn').addEventListener('click', () => {
+            layerNames.push(`Layer ${layerNames.length + 1}`);
+            layerVisible.push(true);
+            frames.forEach(f => f.push(makeLayerCanvas()));
+            activeLayer = layerNames.length - 1;
+            renderLayersUI();
+        });
+
+        document.getElementById('addFrameBtn').addEventListener('click', () => {
+            frames.push(createFrame());
+            curFrame = frames.length - 1;
+            renderFramesUI();
+            render();
+        });
+
+        document.getElementById('dupFrameBtn').addEventListener('click', () => {
+            const copy = createFrame();
+            frames[curFrame].forEach((src, i) => copy[i].getContext('2d').drawImage(src, 0, 0));
+            frames.splice(curFrame + 1, 0, copy);
+            curFrame++;
+            renderFramesUI();
+            render();
+        });
+
+        document.getElementById('delFrameBtn').addEventListener('click', () => {
+            if (frames.length <= 1) return;
+            frames.splice(curFrame, 1);
+            curFrame = Math.max(0, Math.min(curFrame, frames.length - 1));
+            renderFramesUI();
+            render();
+        });
+
+        const onionBtn = document.getElementById('onionBtn');
+        onionBtn.addEventListener('click', () => {
+            onionSkin = !onionSkin;
+            onionBtn.classList.toggle('active', onionSkin);
+            render();
+        });
+
+        const playBtn = document.getElementById('playBtn');
+        function restartPlayback() {
+            clearInterval(playTimer);
+            if (!playing) return;
+            playTimer = setInterval(() => {
+                curFrame = (curFrame + 1) % frames.length;
+                renderFramesUI();
+                render();
+            }, 1000 / fps);
+        }
+        playBtn.addEventListener('click', () => {
+            playing = !playing;
+            playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
+            restartPlayback();
+        });
+        document.getElementById('fpsRange').addEventListener('input', e => {
+            fps = parseInt(e.target.value, 10);
+            document.getElementById('fpsVal').textContent = fps;
+            if (playing) restartPlayback();
+        });
+
+        document.getElementById('exportPngBtn').addEventListener('click', () => {
+            const a = document.createElement('a');
+            a.download = `layerboard-frame-${curFrame + 1}.png`;
+            a.href = view.toDataURL('image/png');
+            a.click();
+        });
+
+        // Init with a starter sketch so live preview looks lively
+        frames = [createFrame()];
+        const sctx = frames[0][1].getContext('2d');
+        sctx.strokeStyle = '#38bdf8'; sctx.lineWidth = 6; sctx.lineCap = 'round';
+        sctx.beginPath(); sctx.arc(380, 210, 75, 0, Math.PI * 2); sctx.stroke();
+        sctx.strokeStyle = '#facc15';
+        sctx.beginPath(); sctx.arc(355, 195, 8, 0, Math.PI * 2); sctx.stroke();
+        sctx.beginPath(); sctx.arc(405, 195, 8, 0, Math.PI * 2); sctx.stroke();
+        sctx.beginPath(); sctx.arc(380, 220, 32, 0.2, Math.PI - 0.2); sctx.stroke();
+
+        renderLayersUI();
+        renderFramesUI();
+        render();
+    </script>
+</body>
+</html>

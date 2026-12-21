@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Tower Stack · AppsVault</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #090b14 70%);
+            color: #fff;
+            height: 100vh; height: 100dvh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .hud {
+            position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+            text-align: center; pointer-events: none; z-index: 5;
+        }
+        .score { font-size: 3rem; font-weight: 900; line-height: 1; text-shadow: 0 4px 18px rgba(0,0,0,0.6); }
+        .meta { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; font-weight: 700; }
+        canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+        .msg {
+            position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+            background: rgba(9, 11, 20, 0.82); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 999px; padding: 8px 18px; font-size: 0.85rem; font-weight: 700;
+            pointer-events: none; white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <div class="score" id="scoreEl">0</div>
+        <div class="meta" id="bestEl">Best: 0</div>
+    </div>
+    <canvas id="c"></canvas>
+    <div class="msg" id="msgEl">Click or press Space to drop block</div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('scoreEl');
+        const bestEl = document.getElementById('bestEl');
+        const msgEl = document.getElementById('msgEl');
+
+        let W = 800, H = 600;
+        function resize() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let stack = [];
+        let falling = [];
+        let current = null;
+        let cameraY = 0;
+        let score = 0;
+        let best = parseInt(localStorage.getItem('towerStackBest') || '0', 10);
+        let state = 'playing'; // playing | over
+        let lastTime = 0;
+        const BH = 32;
+
+        function colorFor(i) {
+            return `hsl(${(i * 18 + 210) % 360}, 78%, 60%)`;
+        }
+
+        function reset() {
+            score = 0;
+            stack = [{ x: W / 2 - 120, y: 0, w: 240, h: BH, color: colorFor(0) }];
+            falling = [];
+            cameraY = 0;
+            state = 'playing';
+            msgEl.textContent = 'Click or press Space to drop block';
+            spawnNext();
+            updateHud();
+        }
+
+        function spawnNext() {
+            const top = stack[stack.length - 1];
+            const dir = stack.length % 2 === 0 ? 1 : -1;
+            const speed = Math.min(480, 185 + score * 12);
+            current = {
+                x: dir === 1 ? W / 2 - 310 : W / 2 + 310 - top.w,
+                y: top.y + BH,
+                w: top.w,
+                h: BH,
+                vx: dir * speed,
+                color: colorFor(stack.length)
+            };
+        }
+
+        function updateHud() {
+            scoreEl.textContent = score;
+            bestEl.textContent = `Best: ${best}`;
+        }
+
+        function drop() {
+            if (state === 'over') { reset(); return; }
+            if (!current) return;
+            const top = stack[stack.length - 1];
+            const left = Math.max(current.x, top.x);
+            const right = Math.min(current.x + current.w, top.x + top.w);
+            const overlap = right - left;
+
+            if (overlap <= 2) {
+                falling.push({ ...current, vy: 0, vr: (Math.random() - 0.5) * 4, ang: 0 });
+                current = null;
+                state = 'over';
+                if (score > best) {
+                    best = score;
+                    localStorage.setItem('towerStackBest', best);
+                }
+                msgEl.textContent = 'Game Over! Click or press Space to restart';
+                updateHud();
+                return;
+            }
+
+            // Perfect snap tolerance
+            if (Math.abs(current.x - top.x) <= 7) {
+                stack.push({ x: top.x, y: current.y, w: top.w, h: BH, color: current.color, perfect: true });
+                msgEl.textContent = 'PERFECT! 🎯';
+            } else {
+                const cutW = current.w - overlap;
+                const cutX = current.x < top.x ? current.x : right;
+                falling.push({ x: cutX, y: current.y, w: cutW, h: BH, color: current.color, vy: 0, vr: (current.x < top.x ? -2.2 : 2.2), ang: 0 });
+                stack.push({ x: left, y: current.y, w: overlap, h: BH, color: current.color });
+                msgEl.textContent = 'Click or press Space to drop block';
+            }
+
+            score++;
+            if (score > best) {
+                best = score;
+                localStorage.setItem('towerStackBest', best);
+            }
+            updateHud();
+            spawnNext();
+        }
+
+        function loop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.04, (ts - lastTime) / 1000);
+            lastTime = ts;
+
+            if (current) {
+                current.x += current.vx * dt;
+                const minX = Math.max(20, W / 2 - 340);
+                const maxX = Math.min(W - 20 - current.w, W / 2 + 340 - current.w);
+                if (current.x < minX) { current.x = minX; current.vx = Math.abs(current.vx); }
+                if (current.x > maxX) { current.x = maxX; current.vx = -Math.abs(current.vx); }
+            }
+
+            falling = falling.filter(f => {
+                f.vy += 900 * dt;
+                f.y -= f.vy * dt;
+                f.ang += f.vr * dt;
+                return f.y > cameraY - 500;
+            });
+
+            const targetCam = Math.max(0, (stack.length - 6) * BH);
+            cameraY += (targetCam - cameraY) * Math.min(1, dt * 6);
+
+            // Render
+            ctx.clearRect(0, 0, W, H);
+            const baseY = H - 110;
+
+            const toScreenY = (worldY) => baseY - (worldY - cameraY);
+
+            stack.forEach(b => {
+                const sy = toScreenY(b.y);
+                if (sy > H + 50 || sy < -60) return;
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.roundRect(b.x, sy, b.w, b.h, 4);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                ctx.fillRect(b.x + 3, sy + 2, Math.max(0, b.w - 6), 6);
+                if (b.perfect) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(b.x, sy, b.w, b.h);
+                }
+            });
+
+            if (current) {
+                const sy = toScreenY(current.y);
+                ctx.fillStyle = current.color;
+                ctx.shadowColor = current.color;
+                ctx.shadowBlur = 16;
+                ctx.beginPath();
+                ctx.roundRect(current.x, sy, current.w, current.h, 4);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            falling.forEach(f => {
+                const sy = toScreenY(f.y);
+                ctx.save();
+                ctx.translate(f.x + f.w / 2, sy + f.h / 2);
+                ctx.rotate(f.ang);
+                ctx.fillStyle = f.color;
+                ctx.globalAlpha = 0.85;
+                ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
+                ctx.restore();
+            });
+
+            requestAnimationFrame(loop);
+        }
+
+        canvas.addEventListener('pointerdown', drop);
+        document.addEventListener('keydown', e => {
+            if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+                e.preventDefault();
+                drop();
+            }
+        });
+
+        reset();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>

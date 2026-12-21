@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EdgeFlip · Gravity Runner</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #e2e8f0;
+            color: #0f172a;
+            height: 100vh; height: 100dvh;
+            overflow: hidden;
+            position: relative;
+        }
+        canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+        .hud {
+            position: absolute; top: 14px; left: 18px; right: 18px;
+            display: flex; align-items: center; justify-content: space-between;
+            pointer-events: none; z-index: 5;
+        }
+        .hud-badge {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 0.84rem; font-weight: 900; letter-spacing: 0.4px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+        }
+        .hud-badge b { color: #e11d48; }
+        .mobile-controls {
+            position: absolute; bottom: 18px; left: 18px; right: 18px;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 6; pointer-events: none;
+        }
+        .touch-btn {
+            pointer-events: auto;
+            background: rgba(15, 23, 42, 0.82);
+            color: #ffffff;
+            border: 2px solid #e11d48;
+            border-radius: 999px;
+            padding: 14px 26px;
+            font-size: 0.9rem; font-weight: 900; letter-spacing: 0.6px;
+            cursor: pointer;
+            box-shadow: 0 10px 26px rgba(225, 29, 72, 0.3);
+            transition: transform 0.08s, background 0.12s;
+        }
+        .touch-btn:active { transform: scale(0.94); background: #e11d48; }
+        .overlay {
+            position: absolute; inset: 0;
+            background: rgba(248, 250, 252, 0.78);
+            backdrop-filter: blur(5px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 12px; z-index: 10; text-align: center; padding: 20px;
+        }
+        .overlay.hidden { display: none; }
+        .overlay h1 {
+            font-size: 2.5rem; font-weight: 900; letter-spacing: -0.5px; color: #0f172a;
+        }
+        .overlay h1 span { color: #e11d48; }
+        .overlay p { font-size: 0.92rem; color: #334155; max-width: 440px; line-height: 1.5; }
+        .play-btn {
+            background: #e11d48; color: #fff; border: none; border-radius: 12px;
+            padding: 13px 30px; font-size: 1rem; font-weight: 900; letter-spacing: 0.5px;
+            cursor: pointer; box-shadow: 0 12px 30px rgba(225, 29, 72, 0.35);
+        }
+        .play-btn:hover { background: #be123c; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <div class="hud-badge">DIST: <b id="distEl">0m</b> · BEST: <b id="bestEl">0m</b></div>
+        <div class="hud-badge">SPEED: <b id="spdEl">1.0x</b> · DASH: <b id="dashEl">READY</b></div>
+    </div>
+
+    <canvas id="c"></canvas>
+
+    <div class="mobile-controls">
+        <button class="touch-btn" id="flipBtn">⇅ FLIP</button>
+        <button class="touch-btn" id="dashBtn" style="border-color:#0284c7">» DASH</button>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <h1 id="ovTitle">EDGE<span>FLIP</span></h1>
+        <p id="ovDesc">Mirror's Edge-inspired 2D gravity runner. Flip between floor and ceiling skylines, smash glass barriers with Dash, and chase the red runner's vision!<br><b>Keys:</b> Space / W / ↑ Flip · Shift / D / → Dash · R Restart</p>
+        <button class="play-btn" id="playBtn">RUN</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const ovTitle = document.getElementById('ovTitle');
+        const ovDesc = document.getElementById('ovDesc');
+        const distEl = document.getElementById('distEl');
+        const bestEl = document.getElementById('bestEl');
+        const spdEl = document.getElementById('spdEl');
+        const dashEl = document.getElementById('dashEl');
+
+        let W = 1000, H = 560;
+        let floorY = 460;
+        let ceilY = 100;
+
+        function resize() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = W;
+            canvas.height = H;
+            ceilY = Math.round(H * 0.16);
+            floorY = Math.round(H * 0.84);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let state = 'menu'; // menu | playing | over
+        let dist = 0;
+        let best = parseInt(localStorage.getItem('edgeFlipBest') || '0', 10);
+        let speed = 420;
+        let cameraX = 0;
+        let genX = 0;
+        let lastTime = 0;
+
+        let blocks = [];     // solid floor/ceiling segments
+        let barriers = [];   // red glass obstacles (smashable with dash)
+        let particles = [];
+        let bgBuildings = [];
+
+        const runner = {
+            x: 190,
+            y: 0,
+            w: 26,
+            h: 44,
+            vy: 0,
+            gravDir: 1, // 1 = down, -1 = up
+            grounded: false,
+            dashTimer: 0,
+            dashCd: 0,
+            runCycle: 0
+        };
+
+        function initBuildings() {
+            bgBuildings = [];
+            for (let i = 0; i < 16; i++) {
+                bgBuildings.push({
+                    x: i * 160,
+                    w: 110 + Math.random() * 80,
+                    h: 180 + Math.random() * 240,
+                    tint: Math.random() < 0.5 ? '#cbd5e1' : '#e2e8f0'
+                });
+            }
+        }
+
+        function spawnChunk() {
+            const isStart = genX < 750;
+            const segW = isStart ? 750 : (280 + Math.random() * 240);
+            const hasBottomGap = !isStart && Math.random() < 0.28;
+            const hasTopGap = !isStart && !hasBottomGap && Math.random() < 0.28;
+
+            if (!hasBottomGap) {
+                blocks.push({ x: genX, y: floorY, w: segW, h: H - floorY + 20, side: 'bottom' });
+                if (!isStart && Math.random() < 0.55) {
+                    barriers.push({
+                        x: genX + segW * (0.4 + Math.random() * 0.35),
+                        y: floorY - 58,
+                        w: 20, h: 58, side: 'bottom', broken: false
+                    });
+                }
+            }
+            if (!hasTopGap) {
+                blocks.push({ x: genX, y: -20, w: segW, h: ceilY + 20, side: 'top' });
+                if (!isStart && !hasBottomGap && Math.random() < 0.52) {
+                    barriers.push({
+                        x: genX + segW * (0.3 + Math.random() * 0.4),
+                        y: ceilY,
+                        w: 20, h: 58, side: 'top', broken: false
+                    });
+                }
+            }
+            genX += segW;
+        }
+
+        function resetGame() {
+            dist = 0;
+            speed = 420;
+            cameraX = 0;
+            genX = 0;
+            blocks = [];
+            barriers = [];
+            particles = [];
+            runner.y = floorY - runner.h;
+            runner.vy = 0;
+            runner.gravDir = 1;
+            runner.grounded = true;
+            runner.dashTimer = 0;
+            runner.dashCd = 0;
+            initBuildings();
+            while (genX < W + 900) spawnChunk();
+            state = 'playing';
+            overlay.classList.add('hidden');
+            updateHud();
+        }
+
+        function spawnShards(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.3) * 320,
+                    vy: (Math.random() - 0.5) * 320,
+                    r: 3 + Math.random() * 5,
+                    color,
+                    life: 0.45 + Math.random() * 0.35
+                });
+            }
+        }
+
+        function flipGravity() {
+            if (state !== 'playing') {
+                resetGame();
+                return;
+            }
+            runner.gravDir = -runner.gravDir;
+            runner.grounded = false;
+            runner.vy = runner.gravDir * 280;
+            spawnShards(runner.x + runner.w / 2, runner.y + runner.h / 2, '#e11d48', 7);
+        }
+
+        function triggerDash() {
+            if (state !== 'playing' || runner.dashCd > 0) return;
+            runner.dashTimer = 0.28;
+            runner.dashCd = 1.6;
+            spawnShards(runner.x, runner.y + runner.h / 2, '#0284c7', 10);
+        }
+
+        function updateHud() {
+            const m = Math.floor(dist / 35);
+            distEl.textContent = `${m}m`;
+            bestEl.textContent = `${best}m`;
+            spdEl.textContent = `${(speed / 420).toFixed(1)}x`;
+            dashEl.textContent = runner.dashCd <= 0 ? 'READY' : `${runner.dashCd.toFixed(1)}s`;
+        }
+
+        function gameOver() {
+            state = 'over';
+            const m = Math.floor(dist / 35);
+            if (m > best) {
+                best = m;
+                localStorage.setItem('edgeFlipBest', best);
+            }
+            updateHud();
+            spawnShards(runner.x + runner.w / 2, runner.y + runner.h / 2, '#e11d48', 24);
+            ovTitle.innerHTML = `FALL <span>OUT</span>`;
+            ovDesc.innerHTML = `Distance: <b>${m}m</b> · Best: <b>${best}m</b><br>Tap FLIP or press Space / R to run again.`;
+            document.getElementById('playBtn').textContent = 'RETRY';
+            overlay.classList.remove('hidden');
+        }
+
+        function update(dt) {
+            if (state !== 'playing') return;
+
+            speed = Math.min(820, speed + dt * 11);
+            const curSpeed = runner.dashTimer > 0 ? speed * 1.48 : speed;
+            cameraX += curSpeed * dt;
+            dist += curSpeed * dt;
+            runner.runCycle += dt * (curSpeed * 0.032);
+
+            if (runner.dashTimer > 0) runner.dashTimer -= dt;
+            if (runner.dashCd > 0) runner.dashCd -= dt;
+
+            while (genX < cameraX + W + 900) spawnChunk();
+
+            // Gravity physics
+            runner.vy += runner.gravDir * 2450 * dt;
+            runner.y += runner.vy * dt;
+            runner.grounded = false;
+
+            const rx = cameraX + runner.x;
+            for (const b of blocks) {
+                if (rx + runner.w > b.x + 2 && rx < b.x + b.w - 2) {
+                    if (b.side === 'bottom' && runner.gravDir === 1 && runner.y + runner.h >= b.y && runner.y + runner.h <= b.y + 42) {
+                        runner.y = b.y - runner.h;
+                        runner.vy = 0;
+                        runner.grounded = true;
+                    } else if (b.side === 'top' && runner.gravDir === -1 && runner.y <= b.y + b.h && runner.y >= b.y + b.h - 42) {
+                        runner.y = b.y + b.h;
+                        runner.vy = 0;
+                        runner.grounded = true;
+                    }
+                }
+            }
+
+            // Out of bounds fall
+            if (runner.y > H + 60 || runner.y + runner.h < -60) {
+                gameOver();
+                return;
+            }
+
+            // Barriers collision
+            for (const br of barriers) {
+                if (br.broken) continue;
+                if (rx + runner.w - 4 > br.x && rx + 4 < br.x + br.w && runner.y + runner.h - 4 > br.y && runner.y + 4 < br.y + br.h) {
+                    if (runner.dashTimer > 0) {
+                        br.broken = true;
+                        spawnShards(br.x - cameraX + br.w / 2, br.y + br.h / 2, '#38bdf8', 18);
+                        spawnShards(br.x - cameraX + br.w / 2, br.y + br.h / 2, '#e11d48', 8);
+                    } else {
+                        gameOver();
+                        return;
+                    }
+                }
+            }
+
+            // Cleanup
+            const cut = cameraX - 300;
+            blocks = blocks.filter(b => b.x + b.w > cut);
+            barriers = barriers.filter(br => br.x + br.w > cut && !br.broken);
+
+            particles = particles.filter(p => {
+                p.life -= dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                return p.life > 0;
+            });
+
+            updateHud();
+        }
+
+        function render() {
+            // Crisp Mirror's Edge sky gradient
+            const sky = ctx.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, '#bae6fd');
+            sky.addColorStop(0.55, '#f1f5f9');
+            sky.addColorStop(1, '#e2e8f0');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+
+            // Distant parallax glass skyscrapers
+            bgBuildings.forEach(b => {
+                const bx = ((b.x - cameraX * 0.14) % (16 * 160) + (16 * 160)) % (16 * 160) - 160;
+                ctx.fillStyle = b.tint;
+                ctx.fillRect(bx, floorY - b.h, b.w, b.h);
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.fillRect(bx + 10, floorY - b.h + 12, b.w - 20, 6);
+            });
+
+            // Solid white concrete floor & ceiling tracks with red Runner's Vision edges
+            blocks.forEach(b => {
+                const sx = b.x - cameraX;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(sx, b.y, b.w, b.h);
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(sx, b.side === 'bottom' ? b.y + 8 : b.y + b.h - 14, b.w, 6);
+                // Runner's Vision crimson edge trim
+                ctx.fillStyle = '#e11d48';
+                ctx.fillRect(sx, b.side === 'bottom' ? b.y : b.y + b.h - 8, b.w, 8);
+            });
+
+            // Barriers
+            barriers.forEach(br => {
+                if (br.broken) return;
+                const sx = br.x - cameraX;
+                ctx.fillStyle = '#e11d48';
+                ctx.fillRect(sx, br.y, br.w, br.h);
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.fillRect(sx + 3, br.y + 4, 5, br.h - 8);
+            });
+
+            // Particles
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life * 1.5);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.r, p.r);
+            });
+            ctx.globalAlpha = 1;
+
+            // Runner silhouette (stylized Faith-like runner with red scarf!)
+            ctx.save();
+            ctx.translate(runner.x + runner.w / 2, runner.y + runner.h / 2);
+            ctx.scale(1, runner.gravDir);
+
+            // Flowing red scarf
+            ctx.strokeStyle = '#e11d48';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-2, -10);
+            ctx.quadraticCurveTo(-22, -14 + Math.sin(runner.runCycle * 1.5) * 6, -34, -4 + Math.cos(runner.runCycle) * 5);
+            ctx.stroke();
+
+            // Dash aura
+            if (runner.dashTimer > 0) {
+                ctx.fillStyle = 'rgba(2, 132, 199, 0.25)';
+                ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Body & head
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.roundRect(-8, -8, 16, 20, 5); ctx.fill();
+            ctx.beginPath(); ctx.arc(2, -15, 7, 0, Math.PI * 2); ctx.fill();
+
+            // Animated legs
+            const swing = runner.grounded ? Math.sin(runner.runCycle) * 10 : 7;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(-3, 10); ctx.lineTo(-3 - swing, 22); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(4, 10); ctx.lineTo(4 + swing, 22); ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function loop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.035, (ts - lastTime) / 1000);
+            lastTime = ts;
+            update(dt);
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowRight'].includes(e.code)) e.preventDefault();
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') flipGravity();
+            else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyD' || e.code === 'ArrowRight') triggerDash();
+            else if (e.code === 'KeyR') resetGame();
+        });
+
+        canvas.addEventListener('pointerdown', flipGravity);
+        document.getElementById('flipBtn').addEventListener('pointerdown', e => { e.stopPropagation(); flipGravity(); });
+        document.getElementById('dashBtn').addEventListener('pointerdown', e => { e.stopPropagation(); triggerDash(); });
+        document.getElementById('playBtn').addEventListener('click', resetGame);
+
+        initBuildings();
+        while (genX < W + 900) spawnChunk();
+        bestEl.textContent = `${best}m`;
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>

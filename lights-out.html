@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lights Out · Logic Puzzle</title>
+    <style>
+        :root { --bg: #090c16; --panel: #131829; --border: #2a3457; --text: #f8fafc; --muted: #94a3b8; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(circle at top, #312e81 0%, var(--bg) 62%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 16px; gap: 16px;
+        }
+        .header {
+            width: 100%; max-width: 440px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        }
+        .title { font-size: 1.5rem; font-weight: 900; color: #facc15; }
+        .row { display: flex; gap: 8px; align-items: center; }
+        .btn, select {
+            background: var(--panel); color: var(--text); border: 1px solid var(--border);
+            border-radius: 8px; padding: 7px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+        }
+        .btn:hover { background: #202844; }
+        .pill {
+            background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+            padding: 6px 14px; font-size: 0.84rem; font-weight: 700;
+        }
+        .board {
+            background: #0b0f1e; border: 2px solid var(--border); border-radius: 16px;
+            padding: 14px; display: grid; gap: 10px;
+            box-shadow: 0 22px 60px rgba(0,0,0,0.7);
+        }
+        .cell {
+            width: 68px; height: 68px; border-radius: 12px;
+            background: #171d30; border: 2px solid #293252;
+            cursor: pointer; transition: background 0.16s, box-shadow 0.16s, transform 0.1s;
+        }
+        .cell:active { transform: scale(0.94); }
+        .cell.on {
+            background: radial-gradient(circle at 35% 30%, #fef08a, #eab308);
+            border-color: #fde047;
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.55);
+        }
+        .status { font-weight: 800; font-size: 0.95rem; min-height: 22px; color: #4ade80; }
+        .hint { font-size: 0.78rem; color: var(--muted); text-align: center; }
+        @media (max-width: 460px) { .cell { width: 54px; height: 54px; } }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="title">Lights Out</div>
+        <div class="row">
+            <select id="sizeSel">
+                <option value="3">3 × 3</option>
+                <option value="4">4 × 4</option>
+                <option value="5" selected>5 × 5</option>
+            </select>
+            <button class="btn" id="newBtn">New Puzzle</button>
+        </div>
+    </header>
+
+    <div class="row">
+        <span class="pill" id="movesPill">Moves: 0</span>
+        <span class="pill" id="litPill">Lit: 0</span>
+    </div>
+
+    <div class="board" id="board"></div>
+    <div class="status" id="status"></div>
+    <div class="hint">Click a tile to toggle it and its adjacent neighbors. Turn ALL lights off!</div>
+
+    <script>
+        const boardEl = document.getElementById('board');
+        const sizeSel = document.getElementById('sizeSel');
+        const movesPill = document.getElementById('movesPill');
+        const litPill = document.getElementById('litPill');
+        const statusEl = document.getElementById('status');
+
+        let size = 5;
+        let grid = [];
+        let moves = 0;
+
+        function toggleAt(r, c) {
+            const pts = [[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+            pts.forEach(([nr, nc]) => {
+                if (nr >= 0 && nr < size && nc >= 0 && nc < size) grid[nr][nc] = !grid[nr][nc];
+            });
+        }
+
+        function newPuzzle() {
+            size = parseInt(sizeSel.value, 10);
+            grid = Array.from({ length: size }, () => Array(size).fill(false));
+            moves = 0;
+            statusEl.textContent = '';
+
+            // Guaranteed solvable by applying random toggles from solved state
+            const scrambles = size * size;
+            for (let i = 0; i < scrambles; i++) {
+                toggleAt(Math.floor(Math.random() * size), Math.floor(Math.random() * size));
+            }
+            // Ensure at least a few lights are on
+            if (grid.flat().every(v => !v)) toggleAt(Math.floor(size/2), Math.floor(size/2));
+            render();
+        }
+
+        function render() {
+            boardEl.style.gridTemplateColumns = `repeat(${size}, auto)`;
+            boardEl.innerHTML = '';
+            let lit = 0;
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (grid[r][c]) lit++;
+                    const cell = document.createElement('button');
+                    cell.className = 'cell' + (grid[r][c] ? ' on' : '');
+                    cell.setAttribute('aria-label', `Row ${r+1} Column ${c+1}`);
+                    cell.addEventListener('click', () => {
+                        toggleAt(r, c);
+                        moves++;
+                        render();
+                    });
+                    boardEl.appendChild(cell);
+                }
+            }
+            movesPill.textContent = `Moves: ${moves}`;
+            litPill.textContent = `Lit: ${lit}`;
+            if (lit === 0) {
+                statusEl.textContent = `All lights off in ${moves} moves! 🎉`;
+            }
+        }
+
+        sizeSel.addEventListener('change', newPuzzle);
+        document.getElementById('newBtn').addEventListener('click', newPuzzle);
+        newPuzzle();
+    </script>
+</body>
+</html>

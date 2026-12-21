@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Studio Offline · AppsVault</title>
+    <style>
+        :root {
+            --bg: #0b0e18;
+            --panel: #13182a;
+            --panel-alt: #1b223a;
+            --border: #2a3559;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(circle at top, #172554 0%, var(--bg) 62%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .title {
+            font-size: 1.35rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, #38bdf8, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .subtitle { font-size: 0.8rem; color: var(--muted); }
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(300px, 1.15fr) minmax(300px, 0.85fr);
+            gap: 18px;
+            align-items: start;
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+            margin-bottom: 4px;
+            display: block;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        input[type="text"], input[type="email"], input[type="tel"], input[type="password"], textarea, select {
+            width: 100%;
+            background: #0d111f;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.84rem;
+            outline: none;
+        }
+        input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+        input[type="color"] {
+            width: 100%;
+            height: 36px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: none;
+            cursor: pointer;
+        }
+        input[type="range"] { width: 100%; accent-color: var(--accent); }
+        .btn {
+            background: var(--panel-alt);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 9px 14px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn:hover { background: #263152; }
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #6366f1);
+            border: none;
+        }
+        .tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .tab {
+            background: var(--panel-alt);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #fff;
+        }
+        .preview-stage {
+            background: #0a0d16;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 18px 45px rgba(0,0,0,0.6);
+        }
+        .meta {
+            font-size: 0.76rem;
+            color: var(--muted);
+            text-align: center;
+        }
+        .err-msg {
+            color: #f87171;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        @media (max-width: 820px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div>
+            <div class="title">QR Studio Offline</div>
+            <div class="subtitle">Pure JS QR generator · Logos · Styles · Error Correction · Contact/Wi-Fi</div>
+        </div>
+        <button class="btn btn-primary" id="downloadBtn">Download PNG</button>
+    </header>
+
+    <main class="layout">
+        <section class="card">
+            <div>
+                <span class="label">Content Type</span>
+                <div class="tabs" id="modeTabs">
+                    <button class="tab active" data-mode="text">URL / Text</button>
+                    <button class="tab" data-mode="contact">Contact (vCard)</button>
+                    <button class="tab" data-mode="wifi">Wi-Fi</button>
+                    <button class="tab" data-mode="email">Email</button>
+                </div>
+            </div>
+
+            <div id="fieldsText">
+                <label class="label">Text or URL</label>
+                <textarea id="qrText" rows="3" placeholder="https://sebslomnicki.com/">https://sebslomnicki.com/</textarea>
+            </div>
+
+            <div id="fieldsContact" style="display:none">
+                <div class="grid-2">
+                    <div><label class="label">Full Name</label><input type="text" id="cName" value="Sebastian"></div>
+                    <div><label class="label">Phone</label><input type="tel" id="cPhone" value="+48123456789"></div>
+                    <div><label class="label">Email</label><input type="email" id="cEmail" value="hello@example.com"></div>
+                    <div><label class="label">Organization</label><input type="text" id="cOrg" value="AppsVault"></div>
+                </div>
+            </div>
+
+            <div id="fieldsWifi" style="display:none">
+                <div class="grid-2">
+                    <div><label class="label">SSID (Network)</label><input type="text" id="wSsid" value="MyWiFi"></div>
+                    <div><label class="label">Password</label><input type="password" id="wPass" value="secret123"></div>
+                </div>
+                <div style="margin-top:8px">
+                    <label class="label">Security</label>
+                    <select id="wSec"><option value="WPA">WPA/WPA2</option><option value="WEP">WEP</option><option value="nopass">Open</option></select>
+                </div>
+            </div>
+
+            <div id="fieldsEmail" style="display:none">
+                <div class="grid-2">
+                    <div><label class="label">To Email</label><input type="email" id="eTo" value="hello@example.com"></div>
+                    <div><label class="label">Subject</label><input type="text" id="eSub" value="Hello!"></div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="label">Error Correction (Redundancy)</label>
+                    <select id="ecLevel">
+                        <option value="L">L — Low (7%, compact)</option>
+                        <option value="M" selected>M — Medium (15%)</option>
+                        <option value="Q">Q — Quartile (25%)</option>
+                        <option value="H">H — High (30%, best for logo)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label">Min Complexity (Version)</label>
+                    <select id="minVer">
+                        <option value="1" selected>Auto (compact)</option>
+                        <option value="2">V2 (25×25)</option>
+                        <option value="3">V3 (29×29)</option>
+                        <option value="4">V4 (33×33)</option>
+                        <option value="5">V5 (37×37)</option>
+                        <option value="6">V6 (41×41)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="label">Module Style</label>
+                    <select id="qrStyle">
+                        <option value="square">Square (Classic)</option>
+                        <option value="rounded" selected>Rounded</option>
+                        <option value="dots">Dots</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label">Quiet Zone Margin: <span id="marginVal">4</span></label>
+                    <input type="range" id="marginRange" min="1" max="8" value="4">
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div><label class="label">QR Color</label><input type="color" id="fgColor" value="#0f172a"></div>
+                <div><label class="label">Background Color</label><input type="color" id="bgColor" value="#f8fafc"></div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="label">Center Badge / Emoji</label>
+                    <input type="text" id="centerText" placeholder="e.g. ⚡ or AV" maxlength="3">
+                </div>
+                <div>
+                    <label class="label">Upload Center Logo</label>
+                    <input type="file" id="logoFile" accept="image/*" style="font-size:0.75rem; color:var(--muted)">
+                </div>
+            </div>
+            <div>
+                <label class="label">Logo Scale: <span id="logoSizeVal">20%</span></label>
+                <input type="range" id="logoSize" min="10" max="30" value="20">
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="preview-stage">
+                <canvas id="qrCanvas" width="380" height="380"></canvas>
+                <div class="meta" id="qrMeta">Version — · Matrix —×— · EC —</div>
+                <div class="err-msg" id="qrErr"></div>
+            </div>
+            <button class="btn" id="clearLogoBtn">Clear Uploaded Logo</button>
+        </section>
+    </main>
+
+    <script>
+        // =====================================================================
+        // Minimal Offline ISO/IEC 18004 QR Encoder (Versions 1..6, Byte Mode)
+        // =====================================================================
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        (() => {
+            let x = 1;
+            for (let i = 0; i < 255; i++) {
+                EXP[i] = x;
+                LOG[x] = i;
+                x <<= 1;
+                if (x & 0x100) x ^= 0x11d;
+            }
+            for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        })();
+
+        function gfMul(a, b) {
+            if (a === 0 || b === 0) return 0;
+            return EXP[LOG[a] + LOG[b]];
+        }
+
+        function rsGenPoly(deg) {
+            let poly = [1];
+            for (let i = 0; i < deg; i++) {
+                const next = new Array(poly.length + 1).fill(0);
+                for (let j = 0; j < poly.length; j++) {
+                    next[j] ^= poly[j];
+                    next[j + 1] ^= gfMul(poly[j], EXP[i]);
+                }
+                poly = next;
+            }
+            return poly;
+        }
+
+        function rsEncode(data, ecLen) {
+            const gen = rsGenPoly(ecLen);
+            const res = new Uint8Array(data.length + ecLen);
+            res.set(data, 0);
+            for (let i = 0; i < data.length; i++) {
+                const coef = res[i];
+                if (coef !== 0) {
+                    for (let j = 0; j < gen.length; j++) {
+                        res[i + j] ^= gfMul(gen[j], coef);
+                    }
+                }
+            }
+            return res.slice(data.length);
+        }
+
+        // [dataCapBytes, ecPerBlock, blocks] for versions 1..6 (single group for simplicity where applicable)
+        const EC_TABLE = {
+            L: [null, [19,7,1], [34,10,1], [55,15,1], [80,20,1], [108,26,1], [136,18,2]],
+            M: [null, [16,10,1], [28,16,1], [44,26,1], [64,18,2], [86,24,2], [108,16,4]],
+            Q: [null, [13,13,1], [22,22,1], [34,18,2], [48,26,2], [62,18,4], [76,24,4]],
+            H: [null, [9,17,1], [16,28,1], [26,22,2], [36,16,4], [46,22,4], [60,28,4]]
+        };
+        const EC_FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
+        const ALIGN_POS = [null, [], [6,18], [6,22], [6,26], [6,30], [6,34]];
+
+        function encodeQR(text, ecLevel = 'M', minVer = 1) {
+            const bytes = new TextEncoder().encode(text);
+            let ver = 0;
+            for (let v = Math.max(1, minVer); v <= 6; v++) {
+                const cap = EC_TABLE[ecLevel][v][0];
+                const headerBytes = 2; // 4-bit mode + 8-bit length + 4-bit term
+                if (bytes.length + headerBytes <= cap) {
+                    ver = v;
+                    break;
+                }
+            }
+            if (!ver) throw new Error('Text too long for V1–V6 with selected Error Correction level. Try lowering EC or shortening text.');
+
+            const [dataCap, ecLen, numBlocks] = EC_TABLE[ecLevel][ver];
+            const bits = [];
+            const pushBits = (val, len) => {
+                for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+            };
+            pushBits(0b0100, 4); // Byte mode
+            pushBits(bytes.length, 8);
+            for (const b of bytes) pushBits(b, 8);
+            pushBits(0, Math.min(4, dataCap * 8 - bits.length));
+            while (bits.length % 8 !== 0) bits.push(0);
+
+            const dataCW = [];
+            for (let i = 0; i < bits.length; i += 8) {
+                let v = 0;
+                for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+                dataCW.push(v);
+            }
+            const pad = [0xec, 0x11];
+            let pIdx = 0;
+            while (dataCW.length < dataCap) {
+                dataCW.push(pad[pIdx % 2]);
+                pIdx++;
+            }
+
+            // Split into blocks & interleave
+            const blockSize = Math.floor(dataCap / numBlocks);
+            const blocks = [];
+            const ecBlocks = [];
+            let off = 0;
+            for (let b = 0; b < numBlocks; b++) {
+                const bl = new Uint8Array(dataCW.slice(off, off + blockSize));
+                off += blockSize;
+                blocks.push(bl);
+                ecBlocks.push(rsEncode(bl, ecLen));
+            }
+            const finalCW = [];
+            for (let i = 0; i < blockSize; i++) for (let b = 0; b < numBlocks; b++) finalCW.push(blocks[b][i]);
+            for (let i = 0; i < ecLen; i++) for (let b = 0; b < numBlocks; b++) finalCW.push(ecBlocks[b][i]);
+
+            const size = 17 + ver * 4;
+            const mod = Array.from({ length: size }, () => new Array(size).fill(null));
+            const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+
+            const setMod = (r, c, v, fn = false) => {
+                if (r < 0 || r >= size || c < 0 || c >= size) return;
+                mod[r][c] = v ? 1 : 0;
+                if (fn) isFunc[r][c] = true;
+            };
+
+            const drawFinder = (r0, c0) => {
+                for (let dr = -1; dr <= 7; dr++) {
+                    for (let dc = -1; dc <= 7; dc++) {
+                        const r = r0 + dr, c = c0 + dc;
+                        if (r < 0 || r >= size || c < 0 || c >= size) continue;
+                        const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                        const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                        const inCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                        setMod(r, c, inOuter && (onBorder || inCenter), true);
+                    }
+                }
+            };
+            drawFinder(0, 0);
+            drawFinder(0, size - 7);
+            drawFinder(size - 7, 0);
+
+            // Alignment patterns
+            const ap = ALIGN_POS[ver];
+            for (const ar of ap) {
+                for (const ac of ap) {
+                    if (isFunc[ar][ac]) continue;
+                    for (let dr = -2; dr <= 2; dr++) {
+                        for (let dc = -2; dc <= 2; dc++) {
+                            const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                            setMod(ar + dr, ac + dc, dark, true);
+                        }
+                    }
+                }
+            }
+
+            // Timing patterns
+            for (let i = 8; i < size - 8; i++) {
+                setMod(6, i, i % 2 === 0, true);
+                setMod(i, 6, i % 2 === 0, true);
+            }
+            // Dark module & reserve format area
+            setMod(size - 8, 8, 1, true);
+            for (let i = 0; i <= 8; i++) {
+                if (!isFunc[8][i]) setMod(8, i, 0, true);
+                if (!isFunc[i][8]) setMod(i, 8, 0, true);
+                if (i < 8) {
+                    if (!isFunc[8][size - 1 - i]) setMod(8, size - 1 - i, 0, true);
+                    if (!isFunc[size - 1 - i][8]) setMod(size - 1 - i, 8, 0, true);
+                }
+            }
+
+            // Place data bits (mask 0: (r + c) % 2 === 0)
+            const bitStream = [];
+            for (const byte of finalCW) {
+                for (let i = 7; i >= 0; i--) bitStream.push((byte >> i) & 1);
+            }
+            let bi = 0;
+            let up = true;
+            for (let col = size - 1; col >= 1; col -= 2) {
+                if (col === 6) col--;
+                for (let step = 0; step < size; step++) {
+                    const r = up ? size - 1 - step : step;
+                    for (let dx = 0; dx < 2; dx++) {
+                        const c = col - dx;
+                        if (isFunc[r][c]) continue;
+                        let bit = bi < bitStream.length ? bitStream[bi++] : 0;
+                        if ((r + c) % 2 === 0) bit ^= 1; // Mask pattern 0
+                        mod[r][c] = bit;
+                    }
+                }
+                up = !up;
+            }
+
+            // Compute & write format info for mask 0
+            const fmtData = (EC_FORMAT_BITS[ecLevel] << 3) | 0;
+            let rem = fmtData << 10;
+            const poly = 0x537;
+            for (let i = 14; i >= 10; i--) {
+                if ((rem >> i) & 1) rem ^= poly << (i - 10);
+            }
+            const fmtBits = ((fmtData << 10) | rem) ^ 0x5412;
+            for (let i = 0; i <= 5; i++) setMod(8, i, (fmtBits >> i) & 1, true);
+            setMod(8, 7, (fmtBits >> 6) & 1, true);
+            setMod(8, 8, (fmtBits >> 7) & 1, true);
+            setMod(7, 8, (fmtBits >> 8) & 1, true);
+            for (let i = 9; i <= 14; i++) setMod(14 - i, 8, (fmtBits >> i) & 1, true);
+
+            for (let i = 0; i <= 7; i++) setMod(size - 1 - i, 8, (fmtBits >> i) & 1, true);
+            for (let i = 8; i <= 14; i++) setMod(8, size - 15 + i, (fmtBits >> i) & 1, true);
+
+            return { ver, size, mod };
+        }
+
+        // =====================================================================
+        // UI Logic
+        // =====================================================================
+        let mode = 'text';
+        let uploadedLogo = null;
+        const qrCanvas = document.getElementById('qrCanvas');
+        const ctx = qrCanvas.getContext('2d');
+        const qrMeta = document.getElementById('qrMeta');
+        const qrErr = document.getElementById('qrErr');
+
+        function getPayload() {
+            if (mode === 'text') return document.getElementById('qrText').value || 'AppsVault';
+            if (mode === 'contact') {
+                const n = document.getElementById('cName').value;
+                const p = document.getElementById('cPhone').value;
+                const e = document.getElementById('cEmail').value;
+                const o = document.getElementById('cOrg').value;
+                return `BEGIN:VCARD\nVERSION:3.0\nFN:${n}\nORG:${o}\nTEL:${p}\nEMAIL:${e}\nEND:VCARD`;
+            }
+            if (mode === 'wifi') {
+                const s = document.getElementById('wSsid').value;
+                const p = document.getElementById('wPass').value;
+                const t = document.getElementById('wSec').value;
+                return `WIFI:T:${t};S:${s};P:${p};;`;
+            }
+            const to = document.getElementById('eTo').value;
+            const sub = encodeURIComponent(document.getElementById('eSub').value);
+            return `mailto:${to}?subject=${sub}`;
+        }
+
+        function drawQR() {
+            const payload = getPayload();
+            const ec = document.getElementById('ecLevel').value;
+            const minV = parseInt(document.getElementById('minVer').value, 10);
+            const style = document.getElementById('qrStyle').value;
+            const margin = parseInt(document.getElementById('marginRange').value, 10);
+            const fg = document.getElementById('fgColor').value;
+            const bg = document.getElementById('bgColor').value;
+            const centerTxt = document.getElementById('centerText').value.trim();
+            const logoPct = parseInt(document.getElementById('logoSize').value, 10);
+
+            document.getElementById('marginVal').textContent = margin;
+            document.getElementById('logoSizeVal').textContent = `${logoPct}%`;
+
+            try {
+                const qr = encodeQR(payload, ec, minV);
+                qrErr.textContent = '';
+                qrMeta.textContent = `Version ${qr.ver} · Matrix ${qr.size}×${qr.size} · EC ${ec} · ${payload.length} bytes`;
+
+                const total = qr.size + margin * 2;
+                const cell = Math.floor(380 / total);
+                const dim = cell * total;
+                qrCanvas.width = dim;
+                qrCanvas.height = dim;
+
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, dim, dim);
+                ctx.fillStyle = fg;
+
+                for (let r = 0; r < qr.size; r++) {
+                    for (let c = 0; c < qr.size; c++) {
+                        if (!qr.mod[r][c]) continue;
+                        const x = (c + margin) * cell;
+                        const y = (r + margin) * cell;
+                        if (style === 'dots') {
+                            ctx.beginPath();
+                            ctx.arc(x + cell / 2, y + cell / 2, cell * 0.44, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else if (style === 'rounded') {
+                            ctx.beginPath();
+                            ctx.roundRect(x + 0.5, y + 0.5, cell - 1, cell - 1, cell * 0.28);
+                            ctx.fill();
+                        } else {
+                            ctx.fillRect(x, y, cell, cell);
+                        }
+                    }
+                }
+
+                // Draw center logo / text badge
+                if (uploadedLogo || centerTxt) {
+                    const boxSize = Math.floor(dim * (logoPct / 100));
+                    const bx = (dim - boxSize) / 2;
+                    const by = (dim - boxSize) / 2;
+                    ctx.fillStyle = bg;
+                    ctx.beginPath();
+                    ctx.roundRect(bx - 5, by - 5, boxSize + 10, boxSize + 10, 10);
+                    ctx.fill();
+                    if (uploadedLogo) {
+                        ctx.drawImage(uploadedLogo, bx, by, boxSize, boxSize);
+                    } else {
+                        ctx.fillStyle = fg;
+                        ctx.font = `900 ${Math.floor(boxSize * 0.6)}px sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(centerTxt, dim / 2, dim / 2 + 2);
+                    }
+                }
+            } catch (err) {
+                qrErr.textContent = err.message;
+            }
+        }
+
+        document.querySelectorAll('#modeTabs .tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                mode = btn.dataset.mode;
+                document.querySelectorAll('#modeTabs .tab').forEach(b => b.classList.toggle('active', b === btn));
+                ['text', 'contact', 'wifi', 'email'].forEach(m => {
+                    document.getElementById('fields' + m.charAt(0).toUpperCase() + m.slice(1)).style.display = m === mode ? 'block' : 'none';
+                });
+                drawQR();
+            });
+        });
+
+        document.querySelectorAll('input, textarea, select').forEach(el => {
+            if (el.type === 'file') return;
+            el.addEventListener('input', drawQR);
+            el.addEventListener('change', drawQR);
+        });
+
+        document.getElementById('logoFile').addEventListener('change', e => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const img = new Image();
+            img.onload = () => { uploadedLogo = img; drawQR(); };
+            img.src = URL.createObjectURL(file);
+        });
+
+        document.getElementById('clearLogoBtn').addEventListener('click', () => {
+            uploadedLogo = null;
+            document.getElementById('logoFile').value = '';
+            document.getElementById('centerText').value = '';
+            drawQR();
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const a = document.createElement('a');
+            a.download = 'qr-studio-code.png';
+            a.href = qrCanvas.toDataURL('image/png');
+            a.click();
+        });
+
+        drawQR();
+    </script>
+</body>
+</html>

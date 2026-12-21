@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MockVid Studio · 3D Device Mockup Animator</title>
+    <style>
+        :root {
+            --bg: #090b12;
+            --panel: #121625;
+            --panel-alt: #1a2035;
+            --border: #2a3352;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #7c5cff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 9px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+            gap: 10px; flex-wrap: wrap; z-index: 20;
+        }
+        .brand {
+            font-size: 1.08rem; font-weight: 900;
+            background: linear-gradient(90deg, #a78bfa, #38bdf8, #f472b6);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+        .btn, select {
+            background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+            border-radius: 8px; padding: 6px 10px; font-size: 0.76rem; font-weight: 700;
+            cursor: pointer; outline: none; transition: background 0.15s, border-color 0.15s;
+        }
+        .btn:hover { background: #262e4c; border-color: #42507d; }
+        .btn.active { background: var(--accent); border-color: #a78bfa; }
+        .btn-primary { background: linear-gradient(135deg, #6d4aff, #0ea5e9); border: none; }
+        .workspace {
+            flex: 1; display: flex; overflow: hidden; min-height: 0;
+        }
+        .sidebar {
+            width: 265px; background: var(--panel); border-right: 1px solid var(--border);
+            padding: 12px; display: flex; flex-direction: column; gap: 12px;
+            overflow-y: auto; flex-shrink: 0;
+        }
+        .box {
+            background: var(--panel-alt); border: 1px solid var(--border);
+            border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 7px;
+        }
+        .label {
+            font-size: 0.67rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--muted);
+        }
+        .label-sm { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+        input[type="color"] { width: 34px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
+        input[type="range"] { width: 100%; accent-color: #38bdf8; }
+        input[type="file"] { font-size: 0.7rem; color: var(--muted); width: 100%; }
+        .chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+        .chip-grid .btn { padding: 6px 5px; font-size: 0.72rem; text-align: center; }
+
+        /* 3D Stage */
+        .stage {
+            flex: 1; position: relative; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            perspective: 1400px;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #0284c7 100%);
+            transition: background 0.4s;
+        }
+        .stage.anim-bg {
+            background-size: 300% 300% !important;
+            animation: bgShift 10s ease infinite;
+        }
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .desk-floor {
+            position: absolute; left: -30%; right: -30%; bottom: -25%; height: 62%;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.12) 0%, rgba(15,23,42,0.58) 55%, rgba(0,0,0,0.92) 100%);
+            transform: rotateX(72deg);
+            transform-origin: center top;
+            border-top: 1px solid rgba(255,255,255,0.14);
+            pointer-events: none;
+            display: none;
+        }
+        .desk-floor.visible { display: block; }
+
+        .camera-rig {
+            position: relative;
+            transform-style: preserve-3d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 44px;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        /* Realistic CSS Devices */
+        .device-wrap {
+            transform-style: preserve-3d;
+            position: relative;
+            filter: drop-shadow(0 38px 46px rgba(0, 0, 0, 0.58));
+        }
+        .phone {
+            width: 240px; height: 492px;
+            border-radius: 40px;
+            background: linear-gradient(145deg, #27272a 0%, #09090b 55%, #18181b 100%);
+            padding: 12px;
+            border: 3px solid #52525b;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+        .phone::before {
+            content: ''; position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+            width: 68px; height: 19px; background: #09090b; border-radius: 999px; z-index: 5;
+        }
+        .phone .screen {
+            width: 100%; height: 100%; border-radius: 30px; overflow: hidden;
+            background: #0f172a; position: relative;
+        }
+        .laptop {
+            width: 520px; height: 340px;
+            display: flex; flex-direction: column; align-items: center;
+            transform-style: preserve-3d;
+        }
+        .laptop-lid {
+            width: 470px; height: 298px;
+            border-radius: 16px 16px 4px 4px;
+            background: linear-gradient(145deg, #27272a, #09090b);
+            padding: 11px 11px 14px;
+            border: 2px solid #52525b;
+            position: relative;
+        }
+        .laptop-lid .screen {
+            width: 100%; height: 100%; border-radius: 6px; overflow: hidden;
+            background: #0f172a; position: relative;
+        }
+        .laptop-base {
+            width: 520px; height: 14px;
+            background: linear-gradient(180deg, #a1a1aa 0%, #52525b 100%);
+            border-radius: 2px 2px 12px 12px;
+            position: relative;
+        }
+        .laptop-base::after {
+            content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 72px; height: 5px; background: #3f3f46; border-radius: 0 0 6px 6px;
+        }
+        .tablet {
+            width: 390px; height: 290px;
+            border-radius: 24px;
+            background: linear-gradient(145deg, #27272a, #09090b);
+            padding: 14px;
+            border: 3px solid #52525b;
+        }
+        .tablet .screen {
+            width: 100%; height: 100%; border-radius: 14px; overflow: hidden;
+            background: #0f172a; position: relative;
+        }
+        .screen img, .screen video {
+            width: 100%; height: 100%; object-fit: cover; display: block;
+        }
+        .screen-placeholder {
+            width: 100%; height: 100%;
+            background: linear-gradient(160deg, #312e81 0%, #0284c7 55%, #0ea5e9 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px; text-align: center; color: #fff; gap: 10px;
+        }
+        .screen-placeholder .ph-title { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.3px; }
+        .screen-placeholder .ph-sub { font-size: 0.78rem; opacity: 0.85; }
+        .screen-placeholder .ph-card {
+            width: 82%; height: 42%; border-radius: 12px;
+            background: rgba(255,255,255,0.16); backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.22);
+            display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.82rem;
+        }
+        .glare {
+            position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(125deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 45%);
+        }
+
+        /* Timeline bar */
+        .timeline {
+            background: var(--panel); border-top: 1px solid var(--border);
+            padding: 9px 16px; display: flex; align-items: center; gap: 12px;
+            overflow-x: auto; z-index: 20;
+        }
+        .shots-strip {
+            display: flex; align-items: center; gap: 6px; flex: 1; overflow-x: auto;
+        }
+        .shot-pill {
+            background: var(--panel-alt); border: 2px solid var(--border);
+            border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; font-weight: 700;
+            cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px;
+        }
+        .shot-pill.active { border-color: #38bdf8; color: #38bdf8; }
+
+        /* Hide UI / Fullscreen Capture Mode (for OBS) */
+        body.clean-mode .topbar,
+        body.clean-mode .sidebar,
+        body.clean-mode .timeline {
+            display: none !important;
+        }
+        .exit-clean-badge {
+            display: none;
+            position: fixed; bottom: 16px; right: 16px; z-index: 99;
+            background: rgba(9, 11, 18, 0.75); color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+            padding: 7px 14px; font-size: 0.74rem; font-weight: 700;
+            cursor: pointer; opacity: 0.45; transition: opacity 0.2s;
+        }
+        .exit-clean-badge:hover { opacity: 1; }
+        body.clean-mode .exit-clean-badge { display: block; }
+
+        @media (max-width: 860px) {
+            .workspace { flex-direction: column; }
+            .sidebar { width: 100%; max-height: 210px; border-right: none; border-bottom: 1px solid var(--border); }
+            .phone { transform: scale(0.7); }
+            .laptop { transform: scale(0.62); }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">MockVid Studio</div>
+        <div class="row">
+            <select id="qualitySel" title="Export Resolution">
+                <option value="1280x720">HD 1280×720</option>
+                <option value="1920x1080" selected>Full HD 1920×1080</option>
+                <option value="2560x1440">2K 2560×1440</option>
+            </select>
+            <button class="btn" id="snapJpgBtn">Save JPG</button>
+            <button class="btn" id="snapPngBtn">Save PNG</button>
+            <button class="btn btn-primary" id="cleanModeBtn">Fullscreen / Hide UI (OBS)</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar">
+            <div class="box">
+                <div class="label">Device Bank</div>
+                <div class="chip-grid" id="deviceGrid">
+                    <button class="btn active" data-dev="phone">Phone</button>
+                    <button class="btn" data-dev="laptop">Laptop / PC</button>
+                    <button class="btn" data-dev="tablet">Tablet</button>
+                    <button class="btn" data-dev="combo">Phone + PC</button>
+                </div>
+            </div>
+
+            <div class="box">
+                <div class="label">Screen Media (Image / MP4)</div>
+                <span class="label-sm">Primary Screen:</span>
+                <input type="file" id="mediaPrimary" accept="image/*,video/mp4,video/webm">
+                <span class="label-sm">Secondary Screen (Combo):</span>
+                <input type="file" id="mediaSecondary" accept="image/*,video/mp4,video/webm">
+                <button class="btn" id="resetMediaBtn">Reset Sample Screen</button>
+            </div>
+
+            <div class="box">
+                <div class="label">Background & Surface</div>
+                <select id="bgPreset">
+                    <option value="grad1" selected>Gradient: Cyber Indigo</option>
+                    <option value="grad2">Gradient: Sunset Glow</option>
+                    <option value="grad3">Gradient: Ocean Breeze</option>
+                    <option value="grad4">Gradient: Emerald Dark</option>
+                    <option value="solid">Solid Color</option>
+                </select>
+                <div class="row">
+                    <span class="label-sm">Custom Color:</span>
+                    <input type="color" id="bgSolidColor" value="#0f172a">
+                </div>
+                <label class="row label-sm" style="cursor:pointer">
+                    <input type="checkbox" id="bgAnimChk" checked> Animated Gradient
+                </label>
+                <label class="row label-sm" style="cursor:pointer">
+                    <input type="checkbox" id="deskChk"> Studio Surface (Desk)
+                </label>
+            </div>
+
+            <div class="box">
+                <div class="label">Camera Angle / Shot</div>
+                <div class="chip-grid" id="shotPresets">
+                    <button class="btn active" data-shot="hero">Hero Tilt</button>
+                    <button class="btn" data-shot="front">Front Flat</button>
+                    <button class="btn" data-shot="iso">Isometric</button>
+                    <button class="btn" data-shot="low">Low Angle</button>
+                    <button class="btn" data-shot="right">Right Pan</button>
+                    <button class="btn" data-shot="zoom">Close-up</button>
+                </div>
+                <span class="label-sm">Transition Easing:</span>
+                <select id="easeSel">
+                    <option value="cubic-bezier(0.22, 1, 0.36, 1)" selected>Smooth Out</option>
+                    <option value="ease-in-out">Ease In-Out</option>
+                    <option value="cubic-bezier(0.34, 1.56, 0.64, 1)">Bounce</option>
+                    <option value="linear">Linear</option>
+                </select>
+            </div>
+        </aside>
+
+        <main class="stage anim-bg" id="stage">
+            <div class="desk-floor" id="deskFloor"></div>
+            <div class="camera-rig" id="cameraRig"></div>
+        </main>
+    </div>
+
+    <footer class="timeline">
+        <div class="row">
+            <button class="btn btn-primary" id="playBtn">▶ Play Timeline</button>
+            <span class="label-sm">Shot Speed: <span id="durVal">2.2s</span></span>
+            <input type="range" id="durRange" min="1" max="5" step="0.2" value="2.2" style="width:85px">
+        </div>
+        <div class="shots-strip" id="shotsStrip"></div>
+        <div class="row">
+            <button class="btn" id="addShotBtn">+ Add Shot</button>
+            <button class="btn" id="delShotBtn">Remove</button>
+        </div>
+    </footer>
+
+    <button class="exit-clean-badge" id="exitCleanBtn">Exit Fullscreen (ESC)</button>
+
+    <script>
+        const stage = document.getElementById('stage');
+        const deskFloor = document.getElementById('deskFloor');
+        const cameraRig = document.getElementById('cameraRig');
+        const shotsStrip = document.getElementById('shotsStrip');
+        const playBtn = document.getElementById('playBtn');
+
+        const SHOT_TRANSFORMS = {
+            hero:  'rotateY(-22deg) rotateX(10deg) scale(0.95)',
+            front: 'rotateY(0deg) rotateX(0deg) scale(0.96)',
+            iso:   'rotateY(28deg) rotateX(22deg) rotateZ(-4deg) scale(0.88)',
+            low:   'rotateY(-14deg) rotateX(24deg) translateY(18px) scale(0.96)',
+            right: 'rotateY(24deg) rotateX(6deg) scale(0.95)',
+            zoom:  'rotateY(-10deg) rotateX(4deg) scale(1.22)'
+        };
+
+        const BG_PRESETS = {
+            grad1: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 45%, #0284c7 100%)',
+            grad2: 'linear-gradient(135deg, #4c0519 0%, #ea580c 50%, #facc15 100%)',
+            grad3: 'linear-gradient(135deg, #082f49 0%, #0284c7 50%, #22d3ee 100%)',
+            grad4: 'linear-gradient(135deg, #052e16 0%, #065f46 50%, #0f172a 100%)'
+        };
+
+        let deviceMode = 'phone';
+        let primaryMedia = null;   // { url, isVideo }
+        let secondaryMedia = null; // { url, isVideo }
+        let timeline = ['hero', 'zoom', 'right', 'iso'];
+        let curShotIdx = 0;
+        let shotDuration = 2.2;
+        let playing = false;
+        let playTimer = null;
+
+        function buildScreenHTML(media, title, sub) {
+            if (media) {
+                if (media.isVideo) {
+                    return `<video src="${media.url}" autoplay loop muted playsinline></video><div class="glare"></div>`;
+                }
+                return `<img src="${media.url}" alt="Mockup screen"><div class="glare"></div>`;
+            }
+            return `
+                <div class="screen-placeholder">
+                    <div class="ph-title">${title}</div>
+                    <div class="ph-sub">${sub}</div>
+                    <div class="ph-card">Upload Image or MP4</div>
+                </div>
+                <div class="glare"></div>
+            `;
+        }
+
+        function renderDevices() {
+            let html = '';
+            if (deviceMode === 'phone') {
+                html = `<div class="device-wrap"><div class="phone"><div class="screen">${buildScreenHTML(primaryMedia, 'MockVid', 'Your app preview')}</div></div></div>`;
+            } else if (deviceMode === 'laptop') {
+                html = `<div class="device-wrap"><div class="laptop"><div class="laptop-lid"><div class="screen">${buildScreenHTML(primaryMedia, 'MockVid Desktop', 'Web & SaaS Showcase')}</div></div><div class="laptop-base"></div></div></div>`;
+            } else if (deviceMode === 'tablet') {
+                html = `<div class="device-wrap"><div class="tablet"><div class="screen">${buildScreenHTML(primaryMedia, 'MockVid Pad', 'Tablet Showcase')}</div></div></div>`;
+            } else {
+                html = `
+                    <div class="device-wrap"><div class="laptop" style="transform:scale(0.84)"><div class="laptop-lid"><div class="screen">${buildScreenHTML(primaryMedia, 'Desktop App', 'Primary Screen')}</div></div><div class="laptop-base"></div></div></div>
+                    <div class="device-wrap" style="margin-left:-110px; margin-top:70px; transform:translateZ(60px) scale(0.76)"><div class="phone"><div class="screen">${buildScreenHTML(secondaryMedia || primaryMedia, 'Mobile', 'Companion')}</div></div></div>
+                `;
+            }
+            cameraRig.innerHTML = html;
+            applyShot(timeline[curShotIdx]);
+        }
+
+        function applyShot(name) {
+            cameraRig.style.transitionTimingFunction = document.getElementById('easeSel').value;
+            cameraRig.style.transitionDuration = `${Math.max(0.45, shotDuration * 0.55)}s`;
+            cameraRig.style.transform = SHOT_TRANSFORMS[name] || SHOT_TRANSFORMS.hero;
+            document.querySelectorAll('#shotPresets .btn').forEach(b => b.classList.toggle('active', b.dataset.shot === name));
+        }
+
+        function renderTimeline() {
+            shotsStrip.innerHTML = '';
+            timeline.forEach((s, i) => {
+                const pill = document.createElement('div');
+                pill.className = 'shot-pill' + (i === curShotIdx ? ' active' : '');
+                pill.textContent = `${i + 1}. ${s.toUpperCase()}`;
+                pill.addEventListener('click', () => {
+                    curShotIdx = i;
+                    applyShot(timeline[curShotIdx]);
+                    renderTimeline();
+                });
+                shotsStrip.appendChild(pill);
+            });
+        }
+
+        function updateBackground() {
+            const p = document.getElementById('bgPreset').value;
+            const anim = document.getElementById('bgAnimChk').checked;
+            stage.style.background = p === 'solid' ? document.getElementById('bgSolidColor').value : BG_PRESETS[p];
+            stage.classList.toggle('anim-bg', p !== 'solid' && anim);
+        }
+
+        function handleUpload(file, isSecondary) {
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const isVideo = file.type.startsWith('video/');
+            if (isSecondary) secondaryMedia = { url, isVideo };
+            else primaryMedia = { url, isVideo };
+            renderDevices();
+        }
+
+        // Snapshot Canvas Export (matches chosen resolution)
+        function exportSnapshot(mime = 'image/jpeg') {
+            const [w, h] = document.getElementById('qualitySel').value.split('x').map(Number);
+            const out = document.createElement('canvas');
+            out.width = w; out.height = h;
+            const octx = out.getContext('2d');
+
+            // Draw matching gradient or solid bg
+            const p = document.getElementById('bgPreset').value;
+            if (p === 'solid') {
+                octx.fillStyle = document.getElementById('bgSolidColor').value;
+                octx.fillRect(0, 0, w, h);
+            } else {
+                const g = octx.createLinearGradient(0, 0, w, h);
+                const palettes = {
+                    grad1: ['#1e1b4b', '#4338ca', '#0284c7'],
+                    grad2: ['#4c0519', '#ea580c', '#facc15'],
+                    grad3: ['#082f49', '#0284c7', '#22d3ee'],
+                    grad4: ['#052e16', '#065f46', '#0f172a']
+                }[p];
+                g.addColorStop(0, palettes[0]);
+                g.addColorStop(0.5, palettes[1]);
+                g.addColorStop(1, palettes[2]);
+                octx.fillStyle = g;
+                octx.fillRect(0, 0, w, h);
+            }
+
+            // Draw stylized centered device frame & active screen media
+            const devW = deviceMode === 'phone' ? h * 0.34 : h * 0.92;
+            const devH = deviceMode === 'phone' ? h * 0.72 : h * 0.58;
+            const dx = (w - devW) / 2, dy = (h - devH) / 2;
+
+            octx.save();
+            octx.shadowColor = 'rgba(0,0,0,0.55)';
+            octx.shadowBlur = 50;
+            octx.shadowOffsetY = 26;
+            octx.fillStyle = '#111827';
+            octx.beginPath();
+            octx.roundRect(dx - 16, dy - 16, devW + 32, devH + 32, deviceMode === 'phone' ? 42 : 20);
+            octx.fill();
+            octx.restore();
+
+            const mediaEl = cameraRig.querySelector('video, img');
+            octx.save();
+            octx.beginPath();
+            octx.roundRect(dx, dy, devW, devH, deviceMode === 'phone' ? 30 : 10);
+            octx.clip();
+            if (mediaEl) {
+                octx.drawImage(mediaEl, dx, dy, devW, devH);
+            } else {
+                const sg = octx.createLinearGradient(dx, dy, dx + devW, dy + devH);
+                sg.addColorStop(0, '#312e81'); sg.addColorStop(1, '#0ea5e9');
+                octx.fillStyle = sg;
+                octx.fillRect(dx, dy, devW, devH);
+                octx.fillStyle = '#ffffff';
+                octx.font = `bold ${Math.round(h * 0.045)}px sans-serif`;
+                octx.textAlign = 'center';
+                octx.fillText('MockVid Studio', w / 2, h / 2);
+            }
+            octx.restore();
+
+            const ext = mime === 'image/png' ? 'png' : 'jpg';
+            const a = document.createElement('a');
+            a.download = `mockvid-${w}x${h}.${ext}`;
+            a.href = out.toDataURL(mime, 0.92);
+            a.click();
+        }
+
+        // Bindings
+        document.querySelectorAll('#deviceGrid .btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                deviceMode = btn.dataset.dev;
+                document.querySelectorAll('#deviceGrid .btn').forEach(b => b.classList.toggle('active', b === btn));
+                renderDevices();
+            });
+        });
+
+        document.querySelectorAll('#shotPresets .btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                timeline[curShotIdx] = btn.dataset.shot;
+                applyShot(btn.dataset.shot);
+                renderTimeline();
+            });
+        });
+
+        document.getElementById('mediaPrimary').addEventListener('change', e => handleUpload(e.target.files?.[0], false));
+        document.getElementById('mediaSecondary').addEventListener('change', e => handleUpload(e.target.files?.[0], true));
+        document.getElementById('resetMediaBtn').addEventListener('click', () => {
+            primaryMedia = null; secondaryMedia = null;
+            document.getElementById('mediaPrimary').value = '';
+            document.getElementById('mediaSecondary').value = '';
+            renderDevices();
+        });
+
+        document.getElementById('bgPreset').addEventListener('change', updateBackground);
+        document.getElementById('bgSolidColor').addEventListener('input', updateBackground);
+        document.getElementById('bgAnimChk').addEventListener('change', updateBackground);
+        document.getElementById('deskChk').addEventListener('change', e => deskFloor.classList.toggle('visible', e.target.checked));
+        document.getElementById('easeSel').addEventListener('change', () => applyShot(timeline[curShotIdx]));
+
+        document.getElementById('durRange').addEventListener('input', e => {
+            shotDuration = parseFloat(e.target.value);
+            document.getElementById('durVal').textContent = `${shotDuration.toFixed(1)}s`;
+            if (playing) restartPlayback();
+        });
+
+        function restartPlayback() {
+            clearInterval(playTimer);
+            if (!playing) return;
+            playTimer = setInterval(() => {
+                curShotIdx = (curShotIdx + 1) % timeline.length;
+                applyShot(timeline[curShotIdx]);
+                renderTimeline();
+            }, shotDuration * 1000);
+        }
+
+        playBtn.addEventListener('click', () => {
+            playing = !playing;
+            playBtn.textContent = playing ? '⏸ Pause' : '▶ Play Timeline';
+            if (playing) {
+                curShotIdx = (curShotIdx + 1) % timeline.length;
+                applyShot(timeline[curShotIdx]);
+                renderTimeline();
+            }
+            restartPlayback();
+        });
+
+        document.getElementById('addShotBtn').addEventListener('click', () => {
+            const keys = Object.keys(SHOT_TRANSFORMS);
+            timeline.push(keys[timeline.length % keys.length]);
+            curShotIdx = timeline.length - 1;
+            applyShot(timeline[curShotIdx]);
+            renderTimeline();
+        });
+
+        document.getElementById('delShotBtn').addEventListener('click', () => {
+            if (timeline.length <= 1) return;
+            timeline.splice(curShotIdx, 1);
+            curShotIdx = Math.max(0, Math.min(curShotIdx, timeline.length - 1));
+            applyShot(timeline[curShotIdx]);
+            renderTimeline();
+        });
+
+        document.getElementById('snapJpgBtn').addEventListener('click', () => exportSnapshot('image/jpeg'));
+        document.getElementById('snapPngBtn').addEventListener('click', () => exportSnapshot('image/png'));
+
+        function enterClean() {
+            document.body.classList.add('clean-mode');
+            document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+        function exitClean() {
+            document.body.classList.remove('clean-mode');
+            if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+        }
+        document.getElementById('cleanModeBtn').addEventListener('click', enterClean);
+        document.getElementById('exitCleanBtn').addEventListener('click', exitClean);
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && document.body.classList.contains('clean-mode')) exitClean();
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+                e.preventDefault();
+                playBtn.click();
+            }
+        });
+
+        updateBackground();
+        renderDevices();
+        renderTimeline();
+    </script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lunar Lander · AppsVault</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #05070e; color: #f8fafc;
+            height: 100vh; height: 100dvh;
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .hud {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 18px; background: #0d1222; border-bottom: 1px solid #222d4d;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.82rem; font-weight: 700; gap: 12px; flex-wrap: wrap;
+        }
+        .hud-group { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+        .ok { color: #4ade80; } .warn { color: #facc15; } .bad { color: #f87171; }
+        .btn {
+            background: #1d2747; color: #fff; border: 1px solid #334373;
+            border-radius: 7px; padding: 5px 11px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+        }
+        .stage { flex: 1; position: relative; overflow: hidden; }
+        canvas { width: 100%; height: 100%; display: block; }
+        .banner {
+            position: absolute; top: 22px; left: 50%; transform: translateX(-50%);
+            background: rgba(5, 7, 14, 0.88); border: 1px solid #38bdf8;
+            border-radius: 12px; padding: 10px 20px; text-align: center;
+            font-size: 0.92rem; font-weight: 800; pointer-events: none;
+        }
+        .banner.hidden { display: none; }
+    </style>
+</head>
+<body>
+    <header class="hud">
+        <div class="hud-group">
+            <span>SCORE: <b id="scoreEl">0</b></span>
+            <span>FUEL: <b id="fuelEl">100</b></span>
+            <span>V-SPD: <b id="vspdEl">0</b></span>
+            <span>H-SPD: <b id="hspdEl">0</b></span>
+            <span>ALT: <b id="altEl">0</b></span>
+        </div>
+        <div class="hud-group">
+            <span>↑/W Thrust · ←/→ or A/D Rotate</span>
+            <button class="btn" id="resetBtn">New Mission</button>
+        </div>
+    </header>
+    <main class="stage">
+        <canvas id="c" width="1000" height="580"></canvas>
+        <div class="banner hidden" id="banner"></div>
+    </main>
+
+    <script>
+        const W = 1000, H = 580;
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const banner = document.getElementById('banner');
+
+        const scoreEl = document.getElementById('scoreEl');
+        const fuelEl = document.getElementById('fuelEl');
+        const vspdEl = document.getElementById('vspdEl');
+        const hspdEl = document.getElementById('hspdEl');
+        const altEl = document.getElementById('altEl');
+
+        const keys = new Set();
+        let terrain = [];
+        let pad = { x1: 0, x2: 0, y: 0 };
+        let stars = Array.from({ length: 110 }, () => ({ x: Math.random() * W, y: Math.random() * (H * 0.75), r: Math.random() * 1.6 + 0.4 }));
+        let particles = [];
+        let ship = {};
+        let score = 0;
+        let state = 'flying'; // flying | landed | crashed
+        let lastTime = 0;
+
+        function generateTerrain() {
+            terrain = [];
+            const pts = 26;
+            const padIdx = 6 + Math.floor(Math.random() * (pts - 12));
+            const padWidth = 3;
+            let y = 440 + Math.random() * 60;
+            for (let i = 0; i <= pts; i++) {
+                const x = (i / pts) * W;
+                if (i >= padIdx && i <= padIdx + padWidth) {
+                    if (i === padIdx) pad = { x1: x, x2: ((padIdx + padWidth) / pts) * W, y };
+                } else {
+                    y = Math.max(300, Math.min(540, y + (Math.random() - 0.5) * 95));
+                }
+                terrain.push({ x, y });
+            }
+        }
+
+        function resetMission(keepScore = false) {
+            if (!keepScore) score = 0;
+            generateTerrain();
+            ship = {
+                x: 160 + Math.random() * 680,
+                y: 80,
+                vx: (Math.random() - 0.5) * 45,
+                vy: 15,
+                angle: -Math.PI / 2,
+                fuel: 100,
+                thrusting: false
+            };
+            particles = [];
+            state = 'flying';
+            banner.classList.add('hidden');
+        }
+
+        function terrainYAt(x) {
+            for (let i = 0; i < terrain.length - 1; i++) {
+                const a = terrain[i], b = terrain[i + 1];
+                if (x >= a.x && x <= b.x) {
+                    const t = (x - a.x) / (b.x - a.x);
+                    return a.y + (b.y - a.y) * t;
+                }
+            }
+            return H;
+        }
+
+        function boom(x, y, color, count = 28) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const s = 30 + Math.random() * 160;
+                particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, r: 2 + Math.random()*3.5, color, life: 0.7 + Math.random()*0.6 });
+            }
+        }
+
+        function update(dt) {
+            if (state === 'flying') {
+                if (keys.has('ArrowLeft') || keys.has('KeyA')) ship.angle -= 2.2 * dt;
+                if (keys.has('ArrowRight') || keys.has('KeyD')) ship.angle += 2.2 * dt;
+
+                ship.thrusting = (keys.has('ArrowUp') || keys.has('KeyW') || keys.has('Space')) && ship.fuel > 0;
+                if (ship.thrusting) {
+                    const thrust = 128;
+                    ship.vx += Math.cos(ship.angle) * thrust * dt;
+                    ship.vy += Math.sin(ship.angle) * thrust * dt;
+                    ship.fuel = Math.max(0, ship.fuel - 16 * dt);
+                    particles.push({
+                        x: ship.x - Math.cos(ship.angle) * 16,
+                        y: ship.y - Math.sin(ship.angle) * 16,
+                        vx: -Math.cos(ship.angle) * 110 + (Math.random() - 0.5) * 35,
+                        vy: -Math.sin(ship.angle) * 110 + (Math.random() - 0.5) * 35,
+                        r: 3,
+                        color: Math.random() < 0.5 ? '#facc15' : '#f97316',
+                        life: 0.28
+                    });
+                }
+
+                // Lunar gravity
+                ship.vy += 42 * dt;
+                ship.x += ship.vx * dt;
+                ship.y += ship.vy * dt;
+
+                // Wrap horizontally
+                if (ship.x < 0) ship.x = W;
+                if (ship.x > W) ship.x = 0;
+
+                const groundY = terrainYAt(ship.x);
+                const alt = Math.max(0, Math.round(groundY - (ship.y + 14)));
+
+                scoreEl.textContent = score;
+                fuelEl.textContent = Math.round(ship.fuel);
+                vspdEl.textContent = Math.round(ship.vy);
+                vspdEl.className = Math.abs(ship.vy) < 42 ? 'ok' : (Math.abs(ship.vy) < 70 ? 'warn' : 'bad');
+                hspdEl.textContent = Math.round(ship.vx);
+                hspdEl.className = Math.abs(ship.vx) < 28 ? 'ok' : 'bad';
+                altEl.textContent = alt;
+
+                if (ship.y + 14 >= groundY) {
+                    ship.y = groundY - 14;
+                    const onPad = ship.x >= pad.x1 + 8 && ship.x <= pad.x2 - 8;
+                    const upright = Math.abs(ship.angle + Math.PI / 2) < 0.36;
+                    const soft = Math.abs(ship.vy) <= 44 && Math.abs(ship.vx) <= 32;
+
+                    if (onPad && upright && soft) {
+                        state = 'landed';
+                        const bonus = 100 + Math.round(ship.fuel * 2);
+                        score += bonus;
+                        scoreEl.textContent = score;
+                        banner.innerHTML = `Safe Landing! +${bonus} pts<br>Press Space or R for next mission`;
+                        banner.style.borderColor = '#4ade80';
+                        banner.classList.remove('hidden');
+                        boom(ship.x, ship.y, '#4ade80', 18);
+                    } else {
+                        state = 'crashed';
+                        banner.innerHTML = `Crashed! (${onPad ? 'Too fast / bad angle' : 'Missed pad'})<br>Press Space or R to retry`;
+                        banner.style.borderColor = '#f87171';
+                        banner.classList.remove('hidden');
+                        boom(ship.x, ship.y, '#f97316', 36);
+                    }
+                }
+            }
+
+            particles = particles.filter(p => {
+                p.life -= dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                return p.life > 0;
+            });
+        }
+
+        function render() {
+            ctx.fillStyle = '#05070e';
+            ctx.fillRect(0, 0, W, H);
+
+            // Stars
+            ctx.fillStyle = '#e2e8f0';
+            stars.forEach(s => {
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // Terrain
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            terrain.forEach(p => ctx.lineTo(p.x, p.y));
+            ctx.lineTo(W, H);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            terrain.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.stroke();
+
+            // Landing pad highlight
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(pad.x1, pad.y);
+            ctx.lineTo(pad.x2, pad.y);
+            ctx.stroke();
+            ctx.fillStyle = '#4ade80';
+            ctx.font = 'bold 12px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('LANDING PAD', (pad.x1 + pad.x2) / 2, pad.y + 18);
+
+            // Particles
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life * 1.4);
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Lander ship
+            if (state !== 'crashed') {
+                ctx.save();
+                ctx.translate(ship.x, ship.y);
+                ctx.rotate(ship.angle + Math.PI / 2);
+                // Legs
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(-14, 15); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(8, 6); ctx.lineTo(14, 15); ctx.stroke();
+                // Capsule
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(0, -14);
+                ctx.lineTo(10, 6);
+                ctx.lineTo(-10, 6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath(); ctx.arc(0, -3, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function loop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.04, (ts - lastTime) / 1000);
+            lastTime = ts;
+            update(dt);
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (['ArrowUp','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+            keys.add(e.code);
+            if ((e.code === 'Space' || e.code === 'KeyR') && state !== 'flying') {
+                resetMission(state === 'landed');
+            }
+        });
+        document.addEventListener('keyup', e => keys.delete(e.code));
+        document.getElementById('resetBtn').addEventListener('click', () => resetMission(false));
+
+        resetMission(false);
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>

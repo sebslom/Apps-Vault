@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CATrio · Endless Cat Platformer</title>
+    <style>
+        :root {
+            --bg: #0c1020;
+            --panel: #141a30;
+            --border: #2a355c;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+            flex-wrap: wrap;
+            z-index: 10;
+        }
+
+        .brand {
+            font-size: 1.15rem;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            background: linear-gradient(90deg, #fb923c, #facc15, #38bdf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hud {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            flex-wrap: wrap;
+        }
+
+        .pill {
+            background: rgba(8, 12, 24, 0.75);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn {
+            background: #1d2645;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .btn:hover {
+            background: #28355f;
+        }
+        .btn.active {
+            background: #f97316;
+            border-color: #fdba74;
+            color: #0b0e18;
+        }
+
+        .stage {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #070a14;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(6, 9, 18, 0.62);
+            backdrop-filter: blur(3px);
+            transition: opacity 0.2s;
+            text-align: center;
+            padding: 20px;
+        }
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .overlay h1 {
+            font-size: 2.3rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, #fdba74, #facc15, #7dd3fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .overlay p {
+            color: #e2e8f0;
+            font-size: 0.92rem;
+            max-width: 520px;
+            line-height: 1.5;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #f97316, #eab308);
+            color: #0f172a;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 26px;
+            font-size: 1rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(249, 115, 22, 0.4);
+            transition: transform 0.12s;
+        }
+        .start-btn:hover {
+            transform: scale(1.04);
+        }
+
+        .footer-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 16px;
+            font-size: 0.72rem;
+            color: var(--muted);
+            background: var(--panel);
+            border-top: 1px solid var(--border);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">CATrio</div>
+        <div class="hud">
+            <span class="pill" id="distPill">0m</span>
+            <span class="pill" id="biomePill">Sunny Meadow</span>
+            <span class="pill" id="scorePill">Fish: 0</span>
+            <span class="pill" id="p1PowerPill" style="border-color:#fb923c">P1: —</span>
+            <span class="pill" id="p2PowerPill" style="border-color:#38bdf8; display:none;">P2: —</span>
+        </div>
+        <div class="controls">
+            <button id="mode1pBtn" class="btn active">1 Player</button>
+            <button id="mode2pBtn" class="btn">2 Players</button>
+            <button id="restartBtn" class="btn">Restart</button>
+        </div>
+    </header>
+
+    <main class="stage">
+        <canvas id="game" width="1100" height="540"></canvas>
+        <div class="overlay" id="overlay">
+            <h1 id="overlayTitle">CATrio</h1>
+            <p id="overlayDesc">
+                Endless cat platformer! Run, stomp enemies, grab fish & power-ups (Yarn Ball attack, Shield, Double Jump). Biomes change every 120m!
+                <br><b>P1 (Orange):</b> Arrows — ←/→ Move, ↑ Jump, ↓ Attack
+                <br><b>P2 (Blue):</b> WASD — A/D Move, W Jump, S Attack
+            </p>
+            <button class="start-btn" id="playBtn">Play Now</button>
+        </div>
+    </main>
+
+    <footer class="footer-bar">
+        <span>Power-ups: 🧶 Yarn Ball (↓ Attack) · 🛡️ Shield · 🪽 Wings (Double Jump)</span>
+        <span>Enemies: Stomp Mice & Slimes, avoid Spikes & dodge/shoot Flying Crows</span>
+    </footer>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const playBtn = document.getElementById('playBtn');
+        const mode1pBtn = document.getElementById('mode1pBtn');
+        const mode2pBtn = document.getElementById('mode2pBtn');
+        const restartBtn = document.getElementById('restartBtn');
+
+        const distPill = document.getElementById('distPill');
+        const biomePill = document.getElementById('biomePill');
+        const scorePill = document.getElementById('scorePill');
+        const p1PowerPill = document.getElementById('p1PowerPill');
+        const p2PowerPill = document.getElementById('p2PowerPill');
+
+        const BIOMES = [
+            { name: 'Sunny Meadow',  skyTop: '#1d4ed8', skyBot: '#60a5fa', ground: '#15803d', dirt: '#78350f', plat: '#22c55e', accent: '#fde047', hills: '#166534' },
+            { name: 'Sunset Canyon', skyTop: '#7c2d12', skyBot: '#fb923c', ground: '#b45309', dirt: '#451a03', plat: '#ea580c', accent: '#fed7aa', hills: '#9a3412' },
+            { name: 'Neon Night',    skyTop: '#0f172a', skyBot: '#312e81', ground: '#0f766e', dirt: '#0b1120', plat: '#06b6d4', accent: '#e879f9', hills: '#1e1b4b' },
+            { name: 'Frost Peaks',   skyTop: '#0c4a6e', skyBot: '#bae6fd', ground: '#e0f2fe', dirt: '#334155', plat: '#38bdf8', accent: '#ffffff', hills: '#0369a1' },
+            { name: 'Lava Cavern',   skyTop: '#1f0a0a', skyBot: '#7f1d1d', ground: '#57534e', dirt: '#1c1917', plat: '#ef4444', accent: '#facc15', hills: '#450a0a' }
+        ];
+
+        const GRAVITY = 1480;
+        const GROUND_Y = 455;
+        const W = 1100;
+        const H = 540;
+        const PIXELS_PER_METER = 36;
+        const BIOME_METERS = 120;
+
+        let twoPlayer = false;
+        let state = 'menu'; // menu | playing | gameover
+        let cameraX = 0;
+        let fishScore = 0;
+        let maxDistMeters = 0;
+        let generatedX = 0;
+        let lastTime = 0;
+
+        let platforms = [];
+        let spikes = [];
+        let enemies = [];
+        let fishCoins = [];
+        let powerups = [];
+        let projectiles = [];
+        let particles = [];
+        let cats = [];
+
+        const keys = new Set();
+
+        function getBiomeIndexAtX(x) {
+            const meters = Math.max(0, Math.floor(x / PIXELS_PER_METER));
+            return Math.floor(meters / BIOME_METERS) % BIOMES.length;
+        }
+
+        function createCat(id, x, color, earColor, controls) {
+            return {
+                id, x, y: GROUND_Y - 38,
+                w: 32, h: 36,
+                vx: 0, vy: 0,
+                facing: 1,
+                onGround: false,
+                jumpsLeft: 1,
+                maxJumps: 1,
+                alive: true,
+                color,
+                earColor,
+                controls,
+                power: null,      // 'yarn' | null
+                powerTimer: 0,
+                shield: false,
+                wingsTimer: 0,
+                invuln: 0,
+                attackCd: 0,
+                anim: 0,
+                jumpHeld: false,
+                attackHeld: false
+            };
+        }
+
+        function spawnParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 240,
+                    vy: -Math.random() * 200 - 40,
+                    r: 2.5 + Math.random() * 3.5,
+                    color,
+                    life: 0.45 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function generateChunk() {
+            const startX = generatedX;
+            const biomeIdx = getBiomeIndexAtX(startX);
+            const difficulty = Math.min(1, startX / (PIXELS_PER_METER * 500));
+
+            // Determine ground segment vs gap
+            const isFirst = startX < 650;
+            const makeGap = !isFirst && Math.random() < 0.24 + difficulty * 0.12;
+            const segW = makeGap ? (115 + Math.random() * 65) : (260 + Math.random() * 240);
+
+            if (!makeGap) {
+                platforms.push({ x: startX, y: GROUND_Y, w: segW, h: H - GROUND_Y + 80, kind: 'ground', biome: biomeIdx });
+
+                // Optional spike hazard on flat ground
+                if (!isFirst && segW > 220 && Math.random() < 0.32 + difficulty * 0.2) {
+                    const sx = startX + 90 + Math.random() * (segW - 180);
+                    spikes.push({ x: sx, y: GROUND_Y - 22, w: 32, h: 22 });
+                }
+
+                // Ground enemies
+                if (!isFirst && Math.random() < 0.55 + difficulty * 0.25) {
+                    const ex = startX + 110 + Math.random() * (segW - 160);
+                    const type = Math.random() < 0.45 ? 'slime' : 'mouse';
+                    enemies.push({
+                        type,
+                        x: ex,
+                        y: GROUND_Y - (type === 'slime' ? 28 : 22),
+                        w: type === 'slime' ? 32 : 34,
+                        h: type === 'slime' ? 28 : 22,
+                        vx: (Math.random() < 0.5 ? -1 : 1) * (type === 'slime' ? 55 : 85),
+                        minX: startX + 18,
+                        maxX: startX + segW - 50,
+                        baseY: GROUND_Y - 28,
+                        phase: Math.random() * Math.PI * 2,
+                        alive: true
+                    });
+                }
+
+                // Fish line on ground
+                if (Math.random() < 0.55) {
+                    const count = 3 + Math.floor(Math.random() * 3);
+                    const fx = startX + 40;
+                    for (let i = 0; i < count; i++) {
+                        fishCoins.push({ x: fx + i * 38, y: GROUND_Y - 42, r: 10, taken: false, bob: i * 0.5 });
+                    }
+                }
+            }
+
+            // Floating platforms
+            const platCount = makeGap ? 1 : (Math.random() < 0.72 ? 1 + Math.floor(Math.random() * 2) : 0);
+            for (let i = 0; i < platCount; i++) {
+                const pw = 100 + Math.random() * 90;
+                const px = startX + 20 + Math.random() * Math.max(20, segW - pw - 20);
+                const py = makeGap ? (GROUND_Y - 55 - Math.random() * 55) : (GROUND_Y - 95 - Math.random() * 110);
+                platforms.push({ x: px, y: py, w: pw, h: 20, kind: 'float', biome: biomeIdx });
+
+                // Powerup or fish on floating platform
+                if (Math.random() < 0.36) {
+                    const roll = Math.random();
+                    const pType = roll < 0.5 ? 'yarn' : (roll < 0.78 ? 'shield' : 'wings');
+                    powerups.push({ x: px + pw / 2, y: py - 24, r: 14, type: pType, taken: false, bob: Math.random() * 6 });
+                } else {
+                    fishCoins.push({ x: px + pw / 2 - 22, y: py - 24, r: 10, taken: false, bob: 0 });
+                    fishCoins.push({ x: px + pw / 2 + 22, y: py - 24, r: 10, taken: false, bob: 1 });
+                }
+            }
+
+            // Flying crow enemy
+            if (!isFirst && Math.random() < 0.28 + difficulty * 0.22) {
+                const cy = 190 + Math.random() * 150;
+                enemies.push({
+                    type: 'crow',
+                    x: startX + segW * 0.5,
+                    y: cy,
+                    w: 36,
+                    h: 24,
+                    vx: -95 - difficulty * 45,
+                    minX: startX - 400,
+                    maxX: startX + 500,
+                    baseY: cy,
+                    phase: Math.random() * Math.PI * 2,
+                    alive: true
+                });
+            }
+
+            generatedX += segW;
+        }
+
+        function resetGame(autoStart = false) {
+            cameraX = 0;
+            fishScore = 0;
+            maxDistMeters = 0;
+            generatedX = 0;
+            platforms = [];
+            spikes = [];
+            enemies = [];
+            fishCoins = [];
+            powerups = [];
+            projectiles = [];
+            particles = [];
+
+            while (generatedX < 1800) generateChunk();
+
+            cats = [
+                createCat(1, 140, '#fb923c', '#ea580c', { left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', attack: 'ArrowDown' })
+            ];
+            if (twoPlayer) {
+                cats.push(createCat(2, 90, '#38bdf8', '#0284c7', { left: 'KeyA', right: 'KeyD', jump: 'KeyW', attack: 'KeyS' }));
+            }
+            p2PowerPill.style.display = twoPlayer ? 'inline-flex' : 'none';
+            updateHud();
+
+            if (autoStart) {
+                state = 'playing';
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function updateHud() {
+            const biomeIdx = getBiomeIndexAtX(cameraX + W * 0.35);
+            distPill.textContent = `${maxDistMeters}m`;
+            biomePill.textContent = BIOMES[biomeIdx].name;
+            scorePill.textContent = `Fish: ${fishScore}`;
+
+            const c1 = cats[0];
+            if (c1) {
+                const tags = [];
+                if (c1.power === 'yarn') tags.push('🧶');
+                if (c1.shield) tags.push('🛡️');
+                if (c1.wingsTimer > 0) tags.push('🪽');
+                p1PowerPill.textContent = `P1: ${tags.length ? tags.join(' ') : '—'}`;
+            }
+            const c2 = cats[1];
+            if (c2) {
+                const tags = [];
+                if (c2.power === 'yarn') tags.push('🧶');
+                if (c2.shield) tags.push('🛡️');
+                if (c2.wingsTimer > 0) tags.push('🪽');
+                p2PowerPill.textContent = `P2: ${tags.length ? tags.join(' ') : '—'}`;
+            }
+        }
+
+        function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+            return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+        }
+
+        function hurtCat(cat) {
+            if (cat.invuln > 0) return;
+            if (cat.shield) {
+                cat.shield = false;
+                cat.invuln = 1.1;
+                cat.vy = -380;
+                spawnParticles(cat.x + cat.w / 2, cat.y + cat.h / 2, '#38bdf8', 16);
+                return;
+            }
+            cat.alive = false;
+            spawnParticles(cat.x + cat.w / 2, cat.y + cat.h / 2, cat.color, 20);
+        }
+
+        function update(dt) {
+            if (state !== 'playing') return;
+
+            while (generatedX < cameraX + W + 900) generateChunk();
+
+            // Update cats
+            let aliveCount = 0;
+            let leadX = cameraX + 200;
+
+            cats.forEach(c => {
+                if (!c.alive) return;
+                aliveCount++;
+
+                if (c.invuln > 0) c.invuln -= dt;
+                if (c.attackCd > 0) c.attackCd -= dt;
+                if (c.wingsTimer > 0) {
+                    c.wingsTimer -= dt;
+                    c.maxJumps = 2;
+                    if (c.wingsTimer <= 0) c.maxJumps = 1;
+                }
+                if (c.powerTimer > 0) {
+                    c.powerTimer -= dt;
+                    if (c.powerTimer <= 0) c.power = null;
+                }
+
+                const moveL = keys.has(c.controls.left);
+                const moveR = keys.has(c.controls.right);
+                const jumpKey = keys.has(c.controls.jump);
+                const atkKey = keys.has(c.controls.attack);
+
+                const speed = 290;
+                if (moveL && !moveR) { c.vx = -speed; c.facing = -1; }
+                else if (moveR && !moveL) { c.vx = speed; c.facing = 1; }
+                else c.vx *= Math.pow(0.001, dt);
+
+                if (jumpKey && !c.jumpHeld && c.jumpsLeft > 0) {
+                    c.vy = -590;
+                    c.onGround = false;
+                    c.jumpsLeft--;
+                    spawnParticles(c.x + c.w / 2, c.y + c.h, '#ffffff', 6);
+                }
+                c.jumpHeld = jumpKey;
+
+                // Attack with Down key if Yarn Ball power-up is active
+                if (atkKey && !c.attackHeld && c.power === 'yarn' && c.attackCd <= 0) {
+                    c.attackCd = 0.28;
+                    projectiles.push({
+                        x: c.x + c.w / 2 + c.facing * 18,
+                        y: c.y + 18,
+                        vx: c.facing * 520,
+                        vy: -90,
+                        r: 9,
+                        color: c.id === 1 ? '#facc15' : '#e879f9',
+                        life: 1.8
+                    });
+                }
+                c.attackHeld = atkKey;
+
+                // Move X
+                c.x += c.vx * dt;
+                if (c.x < cameraX + 8) c.x = cameraX + 8;
+
+                // Gravity & Move Y
+                c.vy += GRAVITY * dt;
+                const prevBottom = c.y + c.h;
+                c.y += c.vy * dt;
+                c.onGround = false;
+
+                for (const p of platforms) {
+                    if (c.x + c.w > p.x + 2 && c.x < p.x + p.w - 2) {
+                        if (c.vy >= 0 && prevBottom <= p.y + 14 && c.y + c.h >= p.y) {
+                            c.y = p.y - c.h;
+                            c.vy = 0;
+                            c.onGround = true;
+                            c.jumpsLeft = c.maxJumps;
+                        }
+                    }
+                }
+
+                if (Math.abs(c.vx) > 25 && c.onGround) c.anim += dt * 12;
+
+                // Pit fall
+                if (c.y > H + 60) {
+                    c.alive = false;
+                }
+
+                // Spikes
+                for (const s of spikes) {
+                    if (rectOverlap(c.x + 4, c.y + 4, c.w - 8, c.h - 6, s.x + 4, s.y + 4, s.w - 8, s.h - 4)) {
+                        hurtCat(c);
+                    }
+                }
+
+                // Fish coins
+                for (const f of fishCoins) {
+                    if (!f.taken && Math.hypot(c.x + c.w / 2 - f.x, c.y + c.h / 2 - f.y) < 26) {
+                        f.taken = true;
+                        fishScore += 1;
+                        spawnParticles(f.x, f.y, '#facc15', 7);
+                    }
+                }
+
+                // Powerups
+                for (const pk of powerups) {
+                    if (!pk.taken && Math.hypot(c.x + c.w / 2 - pk.x, c.y + c.h / 2 - pk.y) < 28) {
+                        pk.taken = true;
+                        if (pk.type === 'yarn') {
+                            c.power = 'yarn';
+                            c.powerTimer = 18;
+                            spawnParticles(pk.x, pk.y, '#facc15', 14);
+                        } else if (pk.type === 'shield') {
+                            c.shield = true;
+                            spawnParticles(pk.x, pk.y, '#38bdf8', 14);
+                        } else if (pk.type === 'wings') {
+                            c.wingsTimer = 16;
+                            c.maxJumps = 2;
+                            c.jumpsLeft = 2;
+                            spawnParticles(pk.x, pk.y, '#e879f9', 14);
+                        }
+                    }
+                }
+
+                if (c.x > leadX) leadX = c.x;
+            });
+
+            // Smooth camera forward
+            const targetCam = Math.max(cameraX, leadX - W * 0.36);
+            cameraX += (targetCam - cameraX) * Math.min(1, dt * 6);
+
+            const curMeters = Math.max(0, Math.floor(cameraX / PIXELS_PER_METER));
+            if (curMeters > maxDistMeters) maxDistMeters = curMeters;
+
+            // Update enemies
+            enemies.forEach(e => {
+                if (!e.alive) return;
+                e.phase += dt * 4;
+                if (e.type === 'crow') {
+                    e.x += e.vx * dt;
+                    e.y = e.baseY + Math.sin(e.phase) * 28;
+                } else {
+                    e.x += e.vx * dt;
+                    if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+                    if (e.x > e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
+                    if (e.type === 'slime') {
+                        e.y = e.baseY - Math.abs(Math.sin(e.phase * 0.9)) * 22;
+                    }
+                }
+
+                cats.forEach(c => {
+                    if (!c.alive) return;
+                    if (rectOverlap(c.x + 2, c.y + 2, c.w - 4, c.h - 4, e.x, e.y, e.w, e.h)) {
+                        // Stomp check
+                        if (c.vy > 0 && c.y + c.h - c.vy * dt < e.y + 14) {
+                            e.alive = false;
+                            c.vy = -470;
+                            c.jumpsLeft = c.maxJumps;
+                            fishScore += 3;
+                            spawnParticles(e.x + e.w / 2, e.y + e.h / 2, '#facc15', 14);
+                        } else {
+                            hurtCat(c);
+                        }
+                    }
+                });
+            });
+
+            // Update projectiles (Yarn Balls)
+            projectiles = projectiles.filter(pr => {
+                pr.life -= dt;
+                pr.vy += 650 * dt;
+                pr.x += pr.vx * dt;
+                pr.y += pr.vy * dt;
+
+                for (const p of platforms) {
+                    if (pr.x > p.x && pr.x < p.x + p.w && pr.y + pr.r > p.y && pr.y - pr.r < p.y + 16) {
+                        pr.y = p.y - pr.r;
+                        pr.vy = -260;
+                    }
+                }
+
+                for (const e of enemies) {
+                    if (e.alive && pr.x + pr.r > e.x && pr.x - pr.r < e.x + e.w && pr.y + pr.r > e.y && pr.y - pr.r < e.y + e.h) {
+                        e.alive = false;
+                        fishScore += 4;
+                        spawnParticles(e.x + e.w / 2, e.y + e.h / 2, pr.color, 14);
+                        return false;
+                    }
+                }
+                return pr.life > 0 && pr.y < H + 40;
+            });
+
+            // Update particles
+            particles = particles.filter(pt => {
+                pt.life -= dt;
+                pt.vy += 520 * dt;
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                return pt.life > 0;
+            });
+
+            // Cleanup offscreen behind camera
+            const cutoff = cameraX - 400;
+            platforms = platforms.filter(p => p.x + p.w > cutoff);
+            spikes = spikes.filter(s => s.x + s.w > cutoff);
+            enemies = enemies.filter(e => e.alive && e.x + e.w > cutoff);
+            fishCoins = fishCoins.filter(f => !f.taken && f.x > cutoff);
+            powerups = powerups.filter(pk => !pk.taken && pk.x > cutoff);
+
+            updateHud();
+
+            if (aliveCount === 0) {
+                state = 'gameover';
+                overlayTitle.textContent = 'Game Over!';
+                overlayDesc.innerHTML = `Distance: <b>${maxDistMeters}m</b> · Fish collected: <b>${fishScore}</b><br>Press Space or click Play Again to jump back in!`;
+                playBtn.textContent = 'Play Again';
+                overlay.classList.remove('hidden');
+            }
+        }
+
+        function drawCat(c) {
+            if (!c.alive) return;
+            if (c.invuln > 0 && Math.floor(c.invuln * 12) % 2 === 0) return;
+            const sx = c.x - cameraX;
+            const sy = c.y;
+
+            ctx.save();
+            ctx.translate(sx + c.w / 2, sy + c.h / 2);
+            ctx.scale(c.facing, 1);
+
+            // Shield aura
+            if (c.shield) {
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Wings
+            if (c.wingsTimer > 0) {
+                ctx.fillStyle = '#e879f9';
+                ctx.beginPath();
+                ctx.moveTo(-10, 0);
+                ctx.lineTo(-26, -12 + Math.sin(performance.now() * 0.015) * 6);
+                ctx.lineTo(-14, 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Tail
+            ctx.strokeStyle = c.earColor;
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-13, 8);
+            ctx.quadraticCurveTo(-24, -2 + Math.sin(c.anim) * 5, -20, -10);
+            ctx.stroke();
+
+            // Body
+            ctx.fillStyle = c.color;
+            ctx.beginPath();
+            ctx.roundRect(-14, -10, 28, 26, 9);
+            ctx.fill();
+
+            // Ears
+            ctx.fillStyle = c.earColor;
+            ctx.beginPath();
+            ctx.moveTo(-12, -8); ctx.lineTo(-9, -20); ctx.lineTo(-2, -10); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(2, -10); ctx.lineTo(9, -20); ctx.lineTo(12, -8); ctx.fill();
+
+            // Eyes & Nose
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(4, -2, 2.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(10, -2, 2.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fda4af';
+            ctx.beginPath(); ctx.arc(8, 2, 2.2, 0, Math.PI * 2); ctx.fill();
+
+            // Feet
+            const stride = c.onGround ? Math.sin(c.anim) * 4 : 3;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.roundRect(-10 - stride, 13, 8, 6, 3); ctx.fill();
+            ctx.beginPath(); ctx.roundRect(2 + stride, 13, 8, 6, 3); ctx.fill();
+
+            ctx.restore();
+        }
+
+        function render() {
+            const biome = BIOMES[getBiomeIndexAtX(cameraX + W * 0.35)];
+
+            // Sky gradient
+            const grad = ctx.createLinearGradient(0, 0, 0, H);
+            grad.addColorStop(0, biome.skyTop);
+            grad.addColorStop(1, biome.skyBot);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Parallax hills
+            ctx.fillStyle = biome.hills;
+            ctx.globalAlpha = 0.45;
+            for (let i = -1; i < 6; i++) {
+                const hx = ((i * 280 - cameraX * 0.2) % 1680 + 1680) % 1680 - 280;
+                ctx.beginPath();
+                ctx.arc(hx, GROUND_Y + 30, 175, Math.PI, 0);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Platforms
+            platforms.forEach(p => {
+                const pb = BIOMES[p.biome];
+                const sx = p.x - cameraX;
+                if (sx + p.w < -40 || sx > W + 40) return;
+                if (p.kind === 'ground') {
+                    ctx.fillStyle = pb.dirt;
+                    ctx.fillRect(sx, p.y, p.w, p.h);
+                    ctx.fillStyle = pb.ground;
+                    ctx.fillRect(sx, p.y, p.w, 16);
+                } else {
+                    ctx.fillStyle = pb.plat;
+                    ctx.beginPath();
+                    ctx.roundRect(sx, p.y, p.w, p.h, 6);
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                    ctx.fillRect(sx + 6, p.y + 3, p.w - 12, 4);
+                }
+            });
+
+            // Spikes
+            ctx.fillStyle = '#f1f5f9';
+            spikes.forEach(s => {
+                const sx = s.x - cameraX;
+                ctx.beginPath();
+                ctx.moveTo(sx, s.y + s.h);
+                ctx.lineTo(sx + s.w / 2, s.y);
+                ctx.lineTo(sx + s.w, s.y + s.h);
+                ctx.closePath();
+                ctx.fill();
+            });
+
+            // Fish coins
+            const now = performance.now() * 0.005;
+            fishCoins.forEach(f => {
+                if (f.taken) return;
+                const fx = f.x - cameraX;
+                const fy = f.y + Math.sin(now + f.bob) * 5;
+                ctx.save();
+                ctx.translate(fx, fy);
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(-9, 0); ctx.lineTo(-15, -5); ctx.lineTo(-15, 5); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.arc(5, -1.5, 1.5, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            });
+
+            // Powerups
+            powerups.forEach(pk => {
+                if (pk.taken) return;
+                const px = pk.x - cameraX;
+                const py = pk.y + Math.sin(now + pk.bob) * 6;
+                ctx.save();
+                ctx.fillStyle = pk.type === 'yarn' ? '#facc15' : (pk.type === 'shield' ? '#38bdf8' : '#e879f9');
+                ctx.shadowColor = ctx.fillStyle;
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(px, py, pk.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.font = '15px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(pk.type === 'yarn' ? '🧶' : (pk.type === 'shield' ? '🛡' : '🪽'), px, py + 1);
+                ctx.restore();
+            });
+
+            // Enemies
+            enemies.forEach(e => {
+                if (!e.alive) return;
+                const ex = e.x - cameraX;
+                ctx.save();
+                if (e.type === 'mouse') {
+                    ctx.fillStyle = '#64748b';
+                    ctx.beginPath();
+                    ctx.roundRect(ex, e.y, e.w, e.h, 8);
+                    ctx.fill();
+                    ctx.fillStyle = '#f87171';
+                    ctx.beginPath(); ctx.arc(ex + (e.vx > 0 ? e.w - 6 : 6), e.y + 8, 3, 0, Math.PI * 2); ctx.fill();
+                } else if (e.type === 'slime') {
+                    ctx.fillStyle = '#a855f7';
+                    ctx.beginPath();
+                    ctx.arc(ex + e.w / 2, e.y + e.h, e.w / 2, Math.PI, 0);
+                    ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(ex + 10, e.y + 18, 3, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(ex + 22, e.y + 18, 3, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.ellipse(ex + 18, e.y + 12, 16, 9, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath(); ctx.moveTo(ex + 2, e.y + 12); ctx.lineTo(ex - 7, e.y + 14); ctx.lineTo(ex + 2, e.y + 16); ctx.fill();
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(ex + 18, e.y + 10);
+                    ctx.lineTo(ex + 28, e.y - 6 + Math.sin(e.phase * 2) * 8);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            // Yarn projectiles
+            projectiles.forEach(pr => {
+                ctx.fillStyle = pr.color;
+                ctx.beginPath();
+                ctx.arc(pr.x - cameraX, pr.y, pr.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // Cats
+            cats.forEach(drawCat);
+
+            // Particles
+            particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.globalAlpha = Math.max(0, pt.life * 1.6);
+                ctx.beginPath();
+                ctx.arc(pt.x - cameraX, pt.y, pt.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function loop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.035, (ts - lastTime) / 1000);
+            lastTime = ts;
+            update(dt);
+            render();
+            requestAnimationFrame(loop);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+            keys.add(e.code);
+            if (e.code === 'Space' && state !== 'playing') {
+                resetGame(true);
+            }
+        });
+        document.addEventListener('keyup', e => keys.delete(e.code));
+
+        playBtn.addEventListener('click', () => resetGame(true));
+        restartBtn.addEventListener('click', () => resetGame(true));
+
+        mode1pBtn.addEventListener('click', () => {
+            twoPlayer = false;
+            mode1pBtn.classList.add('active');
+            mode2pBtn.classList.remove('active');
+            resetGame(state === 'playing');
+        });
+        mode2pBtn.addEventListener('click', () => {
+            twoPlayer = true;
+            mode2pBtn.classList.add('active');
+            mode1pBtn.classList.remove('active');
+            resetGame(state === 'playing');
+        });
+
+        resetGame(false);
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
