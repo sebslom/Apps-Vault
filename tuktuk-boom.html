@@ -3,256 +3,173 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TUKTUK-BOOM · 4P Industrial Party</title>
+    <title>TUKTUK-BOOM · 4P Demolition Arena</title>
     <style>
         :root {
-            --bg: #0c0d10;
-            --panel: #16181f;
-            --panel-alt: #20232e;
-            --border: #323747;
+            --bg: #0b0d13;
+            --panel: #141824;
+            --panel-alt: #1d2233;
+            --border: #2e364f;
             --hazard: #facc15;
-            --rust: #ea580c;
-            --danger: #ef4444;
-            --ok: #22c55e;
+            --boom: #f97316;
             --text: #f8fafc;
             --muted: #94a3b8;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: radial-gradient(circle at top, #271b16 0%, var(--bg) 62%);
+            background: radial-gradient(circle at top, #271a14 0%, var(--bg) 62%);
             color: var(--text);
             height: 100vh; height: 100dvh;
             display: flex; overflow: hidden;
         }
         .sidebar {
-            width: 280px; background: var(--panel); border-right: 1px solid var(--border);
-            padding: 12px; display: flex; flex-direction: column; gap: 10px;
+            width: 245px; background: var(--panel); border-right: 1px solid var(--border);
+            padding: 14px; display: flex; flex-direction: column; gap: 11px;
             flex-shrink: 0; overflow-y: auto;
         }
         .brand {
-            font-size: 1.35rem; font-weight: 900; letter-spacing: 0.5px;
-            background: linear-gradient(90deg, #facc15, #ea580c, #ef4444);
+            font-size: 1.32rem; font-weight: 900; letter-spacing: 0.4px;
+            background: linear-gradient(90deg, #facc15, #f97316, #ef4444);
             -webkit-background-clip: text; background-clip: text; color: transparent;
         }
         .sub { font-size: 0.72rem; color: var(--muted); margin-top: -6px; }
-        .hazard-stripe {
-            height: 6px; border-radius: 3px;
-            background: repeating-linear-gradient(-45deg, #facc15 0 8px, #111318 8px 16px);
-        }
         .box {
             background: var(--panel-alt); border: 1px solid var(--border);
-            border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 6px;
+            border-radius: 11px; padding: 9px; display: flex; flex-direction: column; gap: 6px;
         }
-        .label {
-            font-size: 0.65rem; font-weight: 800; text-transform: uppercase;
-            letter-spacing: 0.9px; color: var(--muted);
-        }
-        .p-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem; gap: 5px; }
+        .label { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.85px; color: var(--muted); }
+        .p-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; gap: 5px; }
         .p-info { display: flex; align-items: center; gap: 6px; font-weight: 700; }
-        .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-        .keytag {
-            font-family: ui-monospace, Menlo, monospace; font-size: 0.62rem;
-            color: var(--hazard); background: rgba(0,0,0,0.45); padding: 1px 5px; border-radius: 4px;
-        }
+        .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+        .keys { font-family: ui-monospace, Menlo, monospace; font-size: 0.64rem; color: var(--hazard); background: rgba(0,0,0,0.4); padding: 2px 5px; border-radius: 4px; }
         select, .btn {
-            background: #101219; color: var(--text); border: 1px solid var(--border);
-            border-radius: 7px; padding: 5px 8px; font-size: 0.75rem; font-weight: 700;
-            cursor: pointer; outline: none;
+            background: #0e121c; color: var(--text); border: 1px solid var(--border);
+            border-radius: 7px; padding: 5px 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
         }
-        .btn:hover { background: #262a38; border-color: #4b526a; }
         .btn-primary {
             background: linear-gradient(135deg, #ea580c, #facc15);
-            color: #0b0d12; border: none; padding: 9px; font-size: 0.84rem; font-weight: 900;
+            color: #0b0d13; border: none; padding: 9px; font-size: 0.86rem; font-weight: 900;
         }
-        .btn-primary:hover { filter: brightness(1.08); }
         .score-item {
             display: flex; align-items: center; justify-content: space-between;
-            font-size: 0.78rem; font-weight: 700; padding: 3px 6px;
-            border-radius: 5px; background: rgba(0,0,0,0.3);
+            font-size: 0.8rem; font-weight: 700; padding: 3px 6px;
+            background: rgba(0,0,0,0.3); border-radius: 5px;
         }
-        .mode-list {
-            display: flex; flex-direction: column; gap: 3px;
-            max-height: 230px; overflow-y: auto; padding-right: 2px;
-        }
-        .mode-btn {
-            text-align: left; background: #13151d; border: 1px solid #282c3b;
-            color: #cbd5e1; padding: 5px 8px; border-radius: 6px; font-size: 0.72rem;
-            font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 6px;
-        }
-        .mode-btn:hover { border-color: var(--hazard); color: #fff; }
-        .mode-btn.active { background: #3b2614; border-color: #facc15; color: #facc15; }
-        .mode-cat { font-size: 0.6rem; opacity: 0.6; text-transform: uppercase; }
-
+        .score-item.dead { opacity: 0.42; text-decoration: line-through; }
         .stage {
-            flex: 1; display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            padding: 12px; position: relative; gap: 8px; overflow: hidden;
-        }
-        .top-hud {
-            width: 100%; max-width: 920px;
-            display: flex; align-items: center; justify-content: space-between;
-            background: rgba(22, 24, 31, 0.9); border: 1px solid var(--border);
-            border-radius: 10px; padding: 8px 14px; gap: 10px; flex-wrap: wrap;
-        }
-        .mode-title { font-size: 1rem; font-weight: 900; color: var(--hazard); }
-        .mode-rule { font-size: 0.76rem; color: #e2e8f0; }
-        .timer-pill {
-            font-family: ui-monospace, Menlo, monospace; font-size: 0.9rem; font-weight: 900;
-            background: #0c0d10; border: 1px solid var(--rust); color: var(--hazard);
-            padding: 4px 12px; border-radius: 999px;
+            flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+            padding: 12px; overflow: hidden;
         }
         canvas {
-            background: #12141b; border: 2px solid #3c4254; border-radius: 12px;
+            max-width: 100%; max-height: 100%;
+            border-radius: 14px; border: 2px solid #2f3854;
+            background: #090b12;
             box-shadow: 0 22px 60px rgba(0,0,0,0.8);
-            max-width: 100%; max-height: calc(100vh - 100px);
         }
-        .result-banner {
-            position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
-            background: rgba(12, 13, 16, 0.94); border: 2px solid var(--hazard);
-            border-radius: 999px; padding: 9px 20px; font-size: 0.9rem; font-weight: 900;
-            box-shadow: 0 12px 32px rgba(0,0,0,0.75); white-space: nowrap;
+        .banner {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(11, 13, 19, 0.92); border: 2px solid var(--hazard);
+            border-radius: 999px; padding: 7px 18px; font-size: 0.88rem; font-weight: 900;
+            white-space: nowrap; pointer-events: none;
         }
-        .result-banner.hidden { display: none; }
-        @media (max-width: 860px) {
-            body { flex-direction: column; }
-            .sidebar { width: 100%; max-height: 175px; border-right: none; border-bottom: 1px solid var(--border); padding: 8px; }
-            .stage { padding: 6px; padding-bottom: 84px; }
-            canvas { max-height: calc(100dvh - 300px); }
-        }
+        .banner.hidden { display: none; }
         .touch-bar {
             display: none; position: fixed; bottom: 10px; left: 10px; right: 10px;
-            justify-content: space-between; align-items: center; z-index: 40; pointer-events: none;
+            justify-content: space-between; align-items: flex-end; z-index: 40; pointer-events: none;
         }
-        .dpad { display: flex; gap: 6px; pointer-events: auto; }
+        .tgroup { display: flex; gap: 8px; pointer-events: auto; }
         .tbtn {
-            pointer-events: auto; background: rgba(22, 24, 31, 0.88); color: #fff;
-            border: 2px solid #facc15; border-radius: 12px; min-width: 48px; height: 48px;
-            font-size: 1rem; font-weight: 900; touch-action: none;
+            pointer-events: auto; background: rgba(20, 24, 36, 0.88); color: #fff;
+            border: 2px solid var(--hazard); border-radius: 999px; padding: 13px 20px;
+            font-size: 0.95rem; font-weight: 900; touch-action: none;
         }
-        .tbtn:active { background: #ea580c; }
-        .tbtn-act { border-color: #ef4444; background: rgba(153, 27, 27, 0.82); padding: 0 22px; border-radius: 999px; }
-        @media (pointer: coarse), (max-width: 860px) { .touch-bar { display: flex; } }
+        .tbtn:active { background: #ea580c; transform: scale(0.95); }
+        .tbtn-boom { border-color: #ef4444; background: rgba(153, 27, 27, 0.86); padding: 14px 20px; }
+        @media (max-width: 820px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; max-height: 165px; border-right: none; border-bottom: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; padding: 8px; gap: 6px; }
+            .box { flex: 1; min-width: 145px; padding: 6px; }
+            .stage { padding: 6px; padding-bottom: 84px; }
+            canvas { max-height: calc(100dvh - 255px); }
+        }
+        @media (pointer: coarse), (max-width: 820px) { .touch-bar { display: flex; } }
     </style>
 </head>
 <body>
     <aside class="sidebar">
-        <div class="brand">TUKTUK-BOOM</div>
-        <div class="sub">30 industrialnych minigier · do 4 graczy</div>
-        <div class="hazard-stripe"></div>
-
-        <div class="box" id="playerCfg">
-            <div class="label">Gracze (1 przycisk akcji / ruch)</div>
+        <div>
+            <div class="brand">TUKTUK-BOOM</div>
+            <div class="sub">4P Bump & Bomb Demolition Arena</div>
         </div>
-
-        <div style="display:flex; gap:6px">
-            <button class="btn btn-primary" id="partyBtn" style="flex:1">🎲 Losowy Party Mix</button>
-            <button class="btn" id="playModeBtn">▶ Start</button>
+        <div class="box" id="configBox"><div class="label">Gracze (Human / CPU)</div></div>
+        <div class="box">
+            <div class="label">Sterowanie (Gaz / Skręt / BOOM)</div>
+            <div class="keys">P1: ↑ ← → + Enter</div>
+            <div class="keys">P2: W A D + Space</div>
+            <div class="keys">P3: I J L + U</div>
+            <div class="keys">P4: N8 N4 N6 + N0</div>
         </div>
-
+        <button class="btn btn-primary" id="startBtn">Nowy Mecz</button>
         <div class="box">
             <div class="label">Wyniki</div>
             <div id="scoreboard" style="display:flex;flex-direction:column;gap:4px"></div>
         </div>
-
         <div class="box">
-            <div class="label">Wszystkie 30 trybów</div>
-            <div class="mode-list" id="modeList"></div>
+            <div class="label">Pickupy</div>
+            <div class="keys">⚡ Nitro · 💣 Mega · 🛡 Tarcza · ⚖ Czołg</div>
         </div>
     </aside>
 
     <main class="stage">
-        <div class="top-hud">
-            <div>
-                <div class="mode-title" id="hudTitle">TUKTUK-BOOM</div>
-                <div class="mode-rule" id="hudRule">Wybierz minigrę z listy albo wciśnij Losowy Party Mix!</div>
-            </div>
-            <div class="timer-pill" id="timerPill">--.-s</div>
-        </div>
-        <canvas id="c" width="900" height="540"></canvas>
-        <div class="result-banner hidden" id="resultBanner"></div>
+        <div class="banner" id="banner">Spychaj rywali z areny! (Nowy Mecz / Space)</div>
+        <canvas id="c" width="840" height="620"></canvas>
     </main>
+
     <div class="touch-bar">
-        <div class="dpad">
+        <div class="tgroup">
             <button class="tbtn" id="tkLeft">◀</button>
-            <button class="tbtn" id="tkDown">▼</button>
+            <button class="tbtn" id="tkGas">▲</button>
             <button class="tbtn" id="tkRight">▶</button>
         </div>
-        <button class="tbtn tbtn-act" id="tkAct">AKCJA / ▲</button>
+        <button class="tbtn tbtn-boom" id="tkBoom">💥 BOOM</button>
     </div>
 
     <script>
-        const W = 900, H = 540;
+        const W = 840, H = 620, CX = W / 2, CY = H / 2;
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
-        const hudTitle = document.getElementById('hudTitle');
-        const hudRule = document.getElementById('hudRule');
-        const timerPill = document.getElementById('timerPill');
-        const resultBanner = document.getElementById('resultBanner');
+        const banner = document.getElementById('banner');
         const scoreboardEl = document.getElementById('scoreboard');
 
-        const PLAYERS_DEF = [
-            { id: 0, name: 'Rudy',   color: '#f97316', act: 'ArrowUp',    left: 'ArrowLeft', right: 'ArrowRight', down: 'ArrowDown', label: '↑/←/→', def: 'human' },
-            { id: 1, name: 'Cyjan',  color: '#22d3ee', act: 'KeyW',       left: 'KeyA',      right: 'KeyD',       down: 'KeyS',      label: 'W/A/D', def: 'cpu' },
-            { id: 2, name: 'Złoty',  color: '#facc15', act: 'KeyI',       left: 'KeyJ',      right: 'KeyL',       down: 'KeyK',      label: 'I/J/L', def: 'cpu' },
-            { id: 3, name: 'Limonka',color: '#4ade80', act: 'Numpad8',    left: 'Numpad4',   right: 'Numpad6',    down: 'Numpad5',   label: 'N8/4/6', def: 'cpu' }
+        const DEFS = [
+            { id: 0, name: 'Rudy',    color: '#f97316', trim: '#7c2d12', keys: { gas: 'ArrowUp', left: 'ArrowLeft', right: 'ArrowRight', boom: 'Enter' },   def: 'human' },
+            { id: 1, name: 'Cyjan',   color: '#22d3ee', trim: '#155e75', keys: { gas: 'KeyW',    left: 'KeyA',      right: 'KeyD',       boom: 'Space' },   def: 'cpu' },
+            { id: 2, name: 'Złoty',   color: '#facc15', trim: '#854d0e', keys: { gas: 'KeyI',    left: 'KeyJ',      right: 'KeyL',       boom: 'KeyU' },    def: 'cpu' },
+            { id: 3, name: 'Limonka', color: '#4ade80', trim: '#166534', keys: { gas: 'Numpad8', left: 'Numpad4',   right: 'Numpad6',    boom: 'Numpad0' }, def: 'cpu' }
         ];
 
-        // All 30 requested minigames mapped cleanly onto 6 lightweight, distinct engines
-        const MODES = [
-            { id: 'pole-minowe',      name: 'Pole minowe',                engine: 'dodge',    theme: 'mines',    rule: 'Unikaj min i wybuchów! Ruch: Lewo/Prawo/Góra/Dół' },
-            { id: 'proba-dluta',      name: 'Próba dłuta',                engine: 'chicken',  theme: 'chisel',   rule: 'Wciśnij AKCJĘ jak najbliżej 100% bez złamania dłuta!' },
-            { id: 'fabryka-broni',    name: 'Fabryka broni',              engine: 'pick',     theme: 'weapon',   rule: 'Kiedy pojawi się ZIELONY cel — wciśnij AKCJĘ najszybciej!' },
-            { id: 'zly-kierunek',     name: 'Zły kierunek',               engine: 'race',     theme: 'invert',   rule: 'Odwrócone sterowanie! Dojedź do mety omijając pachołki.' },
-            { id: 'polowanie-kaczki', name: 'Polowanie na kaczki',        engine: 'pick',     theme: 'ducks',    rule: 'Zestrzel kaczkę klawiszem AKCJI zanim ucieknie!' },
-            { id: 'pewny-krok',       name: 'Pewny krok',                 engine: 'race',     theme: 'bridge',   rule: 'Biegnij wąską kładką do mety — nie spadnij!' },
-            { id: 'maniery-stol',     name: 'Maniery przy stole',         engine: 'pick',     theme: 'table',    rule: 'Wciśnij AKCJĘ tylko gdy kelner poda ZŁOTY talerz!' },
-            { id: 'zagrozenie-tunel', name: 'Zagrożenie w tunelu',        engine: 'dodge',    theme: 'tunnel',   rule: 'Przeskakuj i unikaj pędzących wagoników w tunelu!' },
-            { id: 'wewnetrzna-robota',name: 'Wewnętrzna robota',          engine: 'roulette', theme: 'bomb',     rule: 'Tykająca bomba! Wciśnij AKCJĘ by ją podrzucić dalej.' },
-            { id: 'przerwa-papieros', name: 'Przerwa na papierosa',       engine: 'chicken',  theme: 'smoke',    rule: 'Złap ostatnią sekundę przerwy zanim wróci szef!' },
-            { id: 'platformy-gruzu',  name: 'Platformy gruzu',            engine: 'dodge',    theme: 'debris',   rule: 'Uciekaj przed spadającym gruzem z sufitu!' },
-            { id: 'lamacz-kregoslup', name: 'Łamacz kręgosłupów',         engine: 'chicken',  theme: 'lift',     rule: 'Zatrzymaj dźwig w ostatnim ułamku sekundy!' },
-            { id: 'smiertelne-odb',   name: 'Śmiertelne odbicie',         engine: 'dodge',    theme: 'saws',     rule: 'Przetrwaj odbijające się piły tarczowe!' },
-            { id: 'wozek-widlowy',    name: 'Certyfikat na wózek widłowy',engine: 'race',     theme: 'forklift', rule: 'Manewruj wózkiem widłowym do strefy załadunku!' },
-            { id: 'filtr',            name: 'Filtr',                      engine: 'mash',     theme: 'filter',   rule: 'Mashuj AKCJĘ by utrzymać ciśnienie w zielonej strefie!' },
-            // 15 new modes
-            { id: 'ruletka-tasma',    name: 'Ruletka na taśmie',          engine: 'roulette', theme: 'nailgun',  rule: 'Pistolet na gwoździe! 1 ostry nabój — pociągnij spust (AKCJA).' },
-            { id: 'spawanie-cisn',    name: 'Spawanie pod ciśnieniem',    engine: 'mash',     theme: 'weld',     rule: 'Utrzymaj łuk spawalniczy w zielonym polu!' },
-            { id: 'kontrola-jakosci', name: 'Kontrola jakości',           engine: 'pick',     theme: 'xray',     rule: 'Skaner X-Ray! Wciśnij AKCJĘ gdy wykryje METAL.' },
-            { id: 'prasa-hydraul',    name: 'Prasa hydrauliczna',         engine: 'chicken',  theme: 'press',    rule: 'Zatrzymaj opadającą prasę tuż nad ziemią (AKCJA)!' },
-            { id: 'winda-towarowa',   name: 'Winda towarowa',             engine: 'dodge',    theme: 'elevator', rule: 'Unikaj dziur i spadających skrzyń w windzie!' },
-            { id: 'sortownia-odpad',  name: 'Sortownia odpadów',          engine: 'pick',     theme: 'sort',     rule: 'Wciśnij AKCJĘ gdy bomba pasuje do wzoru zsypu!' },
-            { id: 'kalibracja-nap',   name: 'Kalibracja napięcia',        engine: 'mash',     theme: 'volt',     rule: 'Kręć korbą (AKCJA) by trzymać prąd w zielonej strefie!' },
-            { id: 'slepy-zaulek',     name: 'Ślepy zaułek',               engine: 'race',     theme: 'dark',     rule: 'Ciemność! Kieruj iskrzącym kablem do wyjścia.' },
-            { id: 'szybki-montaz',    name: 'Szybki montaż',              engine: 'roulette', theme: 'craft',    rule: 'Przerzuć pułapkę do rywali zanim się zamknie!' },
-            { id: 'komora-prozniowa', name: 'Komora próżniowa',           engine: 'mash',     theme: 'oxygen',   rule: 'Pompuuj tlen (AKCJA) by nie udusić się przed innymi!' },
-            { id: 'ciecie-laserowe',  name: 'Cięcie laserowe',            engine: 'dodge',    theme: 'laser',    rule: 'Unikaj ruchomych wiązek laserowych!' },
-            { id: 'wadliwy-bezp',     name: 'Wadliwy bezpiecznik',        engine: 'roulette', theme: 'core',     rule: 'Gorący ziemniak z rdzeniem reaktora — oddaj (AKCJA)!' },
-            { id: 'test-wytrzym',     name: 'Test wytrzymałości',         engine: 'dodge',    theme: 'chains',   rule: 'Unikaj spadających łańcuchów nad kadzią z kwasem!' },
-            { id: 'szyfr-korpo',      name: 'Szyfr korporacyjny',         engine: 'pick',     theme: 'cipher',   rule: 'Terminal CRT! Wciśnij AKCJĘ gdy kod zapali się na ZIELONO.' },
-            { id: 'ostatni-gwizdek',  name: 'Ostatni gwizdek',            engine: 'dodge',    theme: 'barrels',  rule: 'Unikaj turlających się beczek i dobiegnij do grodzi!' }
-        ];
-
-        const types = PLAYERS_DEF.map(p => p.def);
+        const types = DEFS.map(d => d.def);
         const scores = [0, 0, 0, 0];
         const keys = new Set();
-        const justPressed = new Set();
 
-        let curModeIdx = 0;
-        let partyMode = false;
-        let phase = 'idle'; // idle | playing | roundEnd
-        let roundTime = 0;
-        let players = [];
-        let state = {};
-        let lastTime = 0;
+        let arenaR = 278;
+        let shrinkSpeed = 5.5;
+        let karts = [];
+        let bombs = [];
+        let pickups = [];
+        let particles = [];
+        let waves = [];
+        let pickupTimer = 3;
+        let phase = 'demo'; // demo | playing | roundEnd
+        let lastTs = 0;
 
-        // UI setup
-        function buildUI() {
-            const cfg = document.getElementById('playerCfg');
-            PLAYERS_DEF.forEach((p, i) => {
+        function buildConfig() {
+            const box = document.getElementById('configBox');
+            DEFS.forEach((d, i) => {
                 const row = document.createElement('div');
                 row.className = 'p-row';
-                row.innerHTML = `<span class="p-info"><span class="dot" style="background:${p.color}"></span>${p.name} <span class="keytag">${p.label}</span></span>`;
+                row.innerHTML = `<span class="p-info"><span class="dot" style="background:${d.color}"></span>${d.name}</span>`;
                 const sel = document.createElement('select');
                 [['human', 'Human'], ['cpu', 'CPU'], ['off', 'Off']].forEach(([v, l]) => {
                     const o = document.createElement('option');
@@ -260,435 +177,383 @@
                     if (types[i] === v) o.selected = true;
                     sel.appendChild(o);
                 });
-                sel.addEventListener('change', () => { types[i] = sel.value; updateScores(); });
+                sel.addEventListener('change', () => { types[i] = sel.value; updateScoreboard(); });
                 row.appendChild(sel);
-                cfg.appendChild(row);
+                box.appendChild(row);
             });
-
-            const list = document.getElementById('modeList');
-            MODES.forEach((m, i) => {
-                const b = document.createElement('button');
-                b.className = 'mode-btn' + (i === curModeIdx ? ' active' : '');
-                b.innerHTML = `<span>${i + 1}. ${m.name}</span><span class="mode-cat">${m.engine}</span>`;
-                b.addEventListener('click', () => {
-                    partyMode = false;
-                    curModeIdx = i;
-                    refreshModeActive();
-                    startRound(i);
-                });
-                list.appendChild(b);
-            });
-            updateScores();
         }
 
-        function refreshModeActive() {
-            document.querySelectorAll('.mode-btn').forEach((b, i) => b.classList.toggle('active', i === curModeIdx));
-        }
-
-        function updateScores() {
+        function updateScoreboard() {
             scoreboardEl.innerHTML = '';
-            PLAYERS_DEF.forEach(d => {
+            DEFS.forEach(d => {
                 if (types[d.id] === 'off') return;
-                const row = document.createElement('div');
-                row.className = 'score-item';
-                row.innerHTML = `<span class="p-info"><span class="dot" style="background:${d.color}"></span>${d.name} (${types[d.id].toUpperCase()})</span><span>${scores[d.id]}</span>`;
-                scoreboardEl.appendChild(row);
+                const k = karts.find(x => x.id === d.id);
+                const dead = phase === 'playing' && k && !k.alive;
+                const div = document.createElement('div');
+                div.className = 'score-item' + (dead ? ' dead' : '');
+                div.innerHTML = `<span class="p-info"><span class="dot" style="background:${d.color}"></span>${d.name}</span><span>${scores[d.id]}</span>`;
+                scoreboardEl.appendChild(div);
             });
         }
 
-        function activeDefs() {
-            return PLAYERS_DEF.filter((_, i) => types[i] !== 'off');
-        }
-
-        function finishRound(winners, msg) {
-            if (phase === 'roundEnd') return;
-            phase = 'roundEnd';
-            winners.forEach(id => scores[id]++);
-            updateScores();
-            resultBanner.textContent = msg + (partyMode ? ' (Następna za 3s...)' : ' (Space = Rewanż)');
-            resultBanner.classList.remove('hidden');
-            if (partyMode) {
-                setTimeout(() => {
-                    if (!partyMode) return;
-                    curModeIdx = Math.floor(Math.random() * MODES.length);
-                    refreshModeActive();
-                    startRound(curModeIdx);
-                }, 3000);
+        function spawnSparks(x, y, col, count = 12, spd = 210) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const s = 40 + Math.random() * spd;
+                particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, r: 2.5 + Math.random()*3.5, col, life: 0.4 + Math.random()*0.3 });
             }
         }
 
-        function startRound(idx) {
-            const defs = activeDefs();
-            if (defs.length < 2) {
-                resultBanner.textContent = 'Włącz min. 2 graczy!';
-                resultBanner.classList.remove('hidden');
-                return;
+        function initRound(demo = false) {
+            arenaR = 278;
+            bombs = []; pickups = []; particles = []; waves = [];
+            pickupTimer = 2.6;
+            const ids = demo ? [0,1,2,3] : DEFS.filter((_, i) => types[i] !== 'off').map(d => d.id);
+            if (ids.length < 2) {
+                banner.textContent = 'Włącz co najmniej 2 graczy!';
+                banner.classList.remove('hidden');
+                return false;
             }
-            curModeIdx = idx;
-            const mode = MODES[idx];
-            hudTitle.textContent = `${idx + 1}. ${mode.name}`;
-            hudRule.textContent = mode.rule;
-            resultBanner.classList.add('hidden');
-            phase = 'playing';
-
-            players = defs.map((d, i) => ({
-                ...d,
-                isCPU: types[d.id] === 'cpu',
-                x: 200 + i * 160,
-                y: 270,
-                vx: 0, vy: 0,
-                alive: true,
-                score: 0,
-                locked: false,
-                meter: 50
-            }));
-
-            // Initialize per-engine state
-            if (mode.engine === 'dodge') {
-                roundTime = 14;
-                state = { hazards: [], spawnCd: 0.4 };
-            } else if (mode.engine === 'chicken') {
-                roundTime = 8;
-                state = { progress: 0, speed: 0.22 + Math.random() * 0.14 };
-            } else if (mode.engine === 'mash') {
-                roundTime = 12;
-                state = { zoneMin: 40, zoneMax: 68, shiftTimer: 2.2 };
-                players.forEach(p => { p.meter = 52; p.score = 0; });
-            } else if (mode.engine === 'roulette') {
-                roundTime = 18;
-                state = { holder: Math.floor(Math.random() * players.length), fuse: 3.5 + Math.random() * 3.0, passCd: 0 };
-            } else if (mode.engine === 'pick') {
-                roundTime = 14;
-                state = { signal: false, fake: false, timer: 1.5 + Math.random() * 1.8, roundWon: false };
-            } else if (mode.engine === 'race') {
-                roundTime = 16;
-                players.forEach((p, i) => { p.x = 70; p.y = 110 + i * 105; });
-                state = {
-                    cones: Array.from({ length: 14 }, () => ({
-                        x: 210 + Math.random() * 540,
-                        y: 60 + Math.random() * (H - 120),
-                        r: 18
-                    })),
-                    goalX: W - 75
+            karts = ids.map((id, i) => {
+                const d = DEFS[id];
+                const a = (i / ids.length) * Math.PI * 2 - Math.PI / 4;
+                const x = CX + Math.cos(a) * 145;
+                const y = CY + Math.sin(a) * 145;
+                return {
+                    ...d,
+                    isCPU: demo ? true : types[id] === 'cpu',
+                    x, y,
+                    vx: 0, vy: 0,
+                    angle: Math.atan2(CY - y, CX - x),
+                    r: 20,
+                    mass: 1,
+                    alive: true,
+                    bombCd: 0.6,
+                    nitroTimer: 0,
+                    heavyTimer: 0,
+                    shield: false,
+                    mega: false,
+                    boomHeld: false
                 };
-            }
+            });
+            phase = demo ? 'demo' : 'playing';
+            if (!demo) banner.classList.add('hidden');
+            updateScoreboard();
+            return true;
+        }
+
+        function dropBomb(k) {
+            if (!k.alive || k.bombCd > 0) return;
+            k.bombCd = 2.4;
+            const bx = k.x - Math.cos(k.angle) * 28;
+            const by = k.y - Math.sin(k.angle) * 28;
+            bombs.push({ x: bx, y: by, fuse: 1.5, mega: k.mega, owner: k.id });
+            k.mega = false;
+            // Little recoil forward boost!
+            k.vx += Math.cos(k.angle) * 150;
+            k.vy += Math.sin(k.angle) * 150;
+        }
+
+        function explode(b) {
+            const blastR = b.mega ? 185 : 125;
+            const power = b.mega ? 540 : 380;
+            waves.push({ x: b.x, y: b.y, r: 10, maxR: blastR, col: b.mega ? '#ef4444' : '#facc15', life: 0.38 });
+            spawnSparks(b.x, b.y, '#f97316', b.mega ? 30 : 18, 280);
+            karts.forEach(k => {
+                if (!k.alive) return;
+                const dx = k.x - b.x, dy = k.y - b.y;
+                const d = Math.hypot(dx, dy);
+                if (d < blastR && d > 0.1) {
+                    if (k.shield) {
+                        k.shield = false;
+                        spawnSparks(k.x, k.y, '#38bdf8', 14);
+                        return;
+                    }
+                    const f = (1 - d / blastR) * power / k.mass;
+                    k.vx += (dx / d) * f;
+                    k.vy += (dy / d) * f;
+                }
+            });
         }
 
         function step(dt) {
-            if (phase !== 'playing') return;
-            const mode = MODES[curModeIdx];
-            roundTime -= dt;
-            timerPill.textContent = `${Math.max(0, roundTime).toFixed(1)}s`;
+            if (phase !== 'playing' && phase !== 'demo') return;
 
-            if (mode.engine === 'dodge') {
-                state.spawnCd -= dt;
-                if (state.spawnCd <= 0) {
-                    state.spawnCd = mode.theme === 'saws' ? 1.6 : 0.42;
-                    if (mode.theme === 'saws') {
-                        state.hazards.push({ x: Math.random()*W, y: 30, vx: (Math.random() < 0.5 ? -1 : 1)*220, vy: 190, r: 18, bounce: true });
-                    } else if (mode.theme === 'laser') {
-                        const vert = Math.random() < 0.5;
-                        state.hazards.push({ x: vert ? Math.random()*W : 0, y: vert ? 0 : Math.random()*H, vx: vert ? 110 : 0, vy: vert ? 0 : 110, w: vert ? 14 : W, h: vert ? H : 14, rect: true });
-                    } else {
-                        state.hazards.push({ x: 30 + Math.random()*(W-60), y: -20, vx: (Math.random()-0.5)*70, vy: 180 + Math.random()*130, r: 15 });
-                    }
-                }
-                state.hazards = state.hazards.filter(h => {
-                    h.x += h.vx * dt; h.y += h.vy * dt;
-                    if (h.bounce) {
-                        if (h.x < h.r || h.x > W - h.r) h.vx = -h.vx;
-                        if (h.y < h.r || h.y > H - h.r) h.vy = -h.vy;
-                    }
-                    return h.x > -100 && h.x < W + 100 && h.y > -100 && h.y < H + 100;
-                });
-                players.forEach(p => {
-                    if (!p.alive) return;
-                    let mx = 0, my = 0;
-                    if (p.isCPU) {
-                        const danger = state.hazards.find(h => Math.hypot((h.x || p.x) - p.x, (h.y || p.y) - p.y) < 110);
-                        if (danger) { mx = p.x > (danger.x || W/2) ? 1 : -1; my = p.y > (danger.y || H/2) ? 1 : -1; }
-                        else { mx = Math.sin(roundTime * 2 + p.id) * 0.5; }
-                    } else {
-                        if (keys.has(p.left)) mx -= 1;
-                        if (keys.has(p.right)) mx += 1;
-                        if (keys.has(p.act)) my -= 1;
-                        if (keys.has(p.down)) my += 1;
-                    }
-                    p.x = Math.max(24, Math.min(W - 24, p.x + mx * 240 * dt));
-                    p.y = Math.max(24, Math.min(H - 24, p.y + my * 240 * dt));
-                    for (const h of state.hazards) {
-                        const hit = h.rect
-                            ? (p.x + 14 > h.x && p.x - 14 < h.x + h.w && p.y + 14 > h.y && p.y - 14 < h.y + h.h)
-                            : (Math.hypot(p.x - h.x, p.y - h.y) < h.r + 14);
-                        if (hit) p.alive = false;
-                    }
-                });
-                const alive = players.filter(p => p.alive);
-                if (alive.length <= 1 || roundTime <= 0) {
-                    const winners = alive.map(p => p.id);
-                    finishRound(winners, winners.length ? `Przetrwali: ${alive.map(p=>p.name).join(', ')}!` : 'Wszyscy zginęli!');
-                }
+            // Slowly shrink circular arena
+            arenaR = Math.max(92, arenaR - shrinkSpeed * dt);
+
+            pickupTimer -= dt;
+            if (pickupTimer <= 0 && pickups.length < 3) {
+                pickupTimer = 4.2;
+                const a = Math.random() * Math.PI * 2;
+                const rad = Math.random() * (arenaR - 55);
+                const kinds = ['nitro', 'mega', 'shield', 'heavy'];
+                pickups.push({ x: CX + Math.cos(a) * rad, y: CY + Math.sin(a) * rad, kind: kinds[Math.floor(Math.random()*kinds.length)], r: 15, life: 12 });
             }
-            else if (mode.engine === 'chicken') {
-                state.progress += state.speed * dt;
-                players.forEach(p => {
-                    if (p.locked) return;
-                    const stop = p.isCPU ? (state.progress > 0.72 + Math.random() * 0.28) : justPressed.has(p.act);
-                    if (stop) {
-                        p.locked = true;
-                        p.score = state.progress > 0.98 ? -1 : Math.round(state.progress * 100);
+            pickups = pickups.filter(p => (p.life -= dt) > 0);
+
+            karts.forEach(k => {
+                if (!k.alive) return;
+                if (k.bombCd > 0) k.bombCd -= dt;
+                if (k.nitroTimer > 0) k.nitroTimer -= dt;
+                if (k.heavyTimer > 0) {
+                    k.heavyTimer -= dt;
+                    k.mass = 2.0; k.r = 25;
+                } else { k.mass = 1.0; k.r = 20; }
+
+                let gas = 0, turn = 0;
+                if (k.isCPU) {
+                    const distC = Math.hypot(k.x - CX, k.y - CY);
+                    let tx = CX, ty = CY;
+                    if (distC < arenaR - 55) {
+                        const foes = karts.filter(o => o.alive && o.id !== k.id);
+                        if (foes.length) {
+                            const target = foes.reduce((a, b) => Math.hypot(a.x-k.x,a.y-k.y) < Math.hypot(b.x-k.x,b.y-k.y) ? a : b);
+                            tx = target.x; ty = target.y;
+                            if (Math.hypot(target.x - k.x, target.y - k.y) < 88 && k.bombCd <= 0 && Math.random() < dt * 2.5) dropBomb(k);
+                        }
                     }
-                });
-                if (state.progress >= 1 || players.every(p => p.locked) || roundTime <= 0) {
-                    const valid = players.filter(p => p.score >= 0).sort((a, b) => b.score - a.score);
-                    const win = valid[0] ? [valid[0].id] : [];
-                    finishRound(win, valid[0] ? `Najbliżej krawędzi: ${valid[0].name} (${valid[0].score}%)!` : 'Wszystkich zgniotło!');
+                    const want = Math.atan2(ty - k.y, tx - k.x);
+                    let diff = want - k.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    turn = Math.abs(diff) > 0.12 ? Math.sign(diff) : 0;
+                    gas = 1;
+                } else {
+                    if (keys.has(k.keys.gas)) gas = 1;
+                    if (keys.has(k.keys.left)) turn -= 1;
+                    if (keys.has(k.keys.right)) turn += 1;
+                    const bh = keys.has(k.keys.boom);
+                    if (bh && !k.boomHeld) dropBomb(k);
+                    k.boomHeld = bh;
                 }
-            }
-            else if (mode.engine === 'mash') {
-                state.shiftTimer -= dt;
-                if (state.shiftTimer <= 0) {
-                    state.shiftTimer = 2.4;
-                    state.zoneMin = 22 + Math.random() * 44;
-                    state.zoneMax = state.zoneMin + 24;
+
+                k.angle += turn * 3.4 * dt;
+                const accel = k.nitroTimer > 0 ? 520 : 340;
+                if (gas) {
+                    k.vx += Math.cos(k.angle) * accel * dt;
+                    k.vy += Math.sin(k.angle) * accel * dt;
                 }
-                players.forEach(p => {
-                    p.meter = Math.max(0, p.meter - 26 * dt);
-                    const tap = p.isCPU
-                        ? (p.meter < (state.zoneMin + state.zoneMax)/2 && Math.random() < dt * 7)
-                        : justPressed.has(p.act);
-                    if (tap) p.meter = Math.min(100, p.meter + 12);
-                    if (p.meter >= state.zoneMin && p.meter <= state.zoneMax) p.score += dt * 10;
-                });
-                if (roundTime <= 0) {
-                    const top = [...players].sort((a, b) => b.score - a.score)[0];
-                    finishRound([top.id], `Najlepsza kalibracja: ${top.name}!`);
-                }
-            }
-            else if (mode.engine === 'roulette') {
-                state.fuse -= dt;
-                if (state.passCd > 0) state.passCd -= dt;
-                const holder = players[state.holder];
-                if (holder && holder.alive && state.passCd <= 0) {
-                    const pass = holder.isCPU ? (Math.random() < dt * 1.4) : justPressed.has(holder.act);
-                    if (pass) {
-                        state.passCd = 0.28;
-                        let next = (state.holder + 1) % players.length;
-                        while (!players[next].alive && next !== state.holder) next = (next + 1) % players.length;
-                        state.holder = next;
+                // Drift friction
+                const drag = Math.pow(0.24, dt);
+                k.vx *= drag;
+                k.vy *= drag;
+                k.x += k.vx * dt;
+                k.y += k.vy * dt;
+
+                // Pickups
+                for (let i = pickups.length - 1; i >= 0; i--) {
+                    const p = pickups[i];
+                    if (Math.hypot(k.x - p.x, k.y - p.y) < k.r + p.r) {
+                        if (p.kind === 'nitro') k.nitroTimer = 4.5;
+                        else if (p.kind === 'mega') k.mega = true;
+                        else if (p.kind === 'shield') k.shield = true;
+                        else k.heavyTimer = 6.0;
+                        spawnSparks(p.x, p.y, '#facc15', 10);
+                        pickups.splice(i, 1);
                     }
                 }
-                if (state.fuse <= 0) {
-                    if (players[state.holder]) players[state.holder].alive = false;
-                    const alive = players.filter(p => p.alive);
-                    if (alive.length <= 1) {
-                        finishRound(alive.map(p => p.id), alive[0] ? `BOOM! Wygrywa ${alive[0].name}!` : 'BOOM!');
-                    } else {
-                        state.holder = players.findIndex(p => p.alive);
-                        state.fuse = 3.0 + Math.random() * 2.5;
-                    }
+
+                // Fall off shrinking arena
+                if (Math.hypot(k.x - CX, k.y - CY) > arenaR + 6) {
+                    k.alive = false;
+                    spawnSparks(k.x, k.y, k.color, 22, 260);
+                    if (phase === 'playing') updateScoreboard();
                 }
-            }
-            else if (mode.engine === 'pick') {
-                state.timer -= dt;
-                if (state.timer <= 0) {
-                    state.fake = Math.random() < 0.28;
-                    state.signal = !state.fake;
-                    state.timer = 1.6 + Math.random() * 1.2;
-                }
-                players.forEach(p => {
-                    if (!p.alive) return;
-                    const hit = p.isCPU
-                        ? (state.signal && Math.random() < dt * 2.6)
-                        : justPressed.has(p.act);
-                    if (hit) {
-                        if (state.signal) { p.score += 1; state.signal = false; state.timer = 1.5 + Math.random(); }
-                        else { p.score = Math.max(0, p.score - 1); }
+            });
+
+            // Elastic Tuk-Tuk bump collisions
+            for (let i = 0; i < karts.length; i++) {
+                for (let j = i + 1; j < karts.length; j++) {
+                    const a = karts[i], b = karts[j];
+                    if (!a.alive || !b.alive) continue;
+                    const dx = b.x - a.x, dy = b.y - a.y;
+                    const d = Math.hypot(dx, dy);
+                    const minD = a.r + b.r;
+                    if (d < minD && d > 0.01) {
+                        const nx = dx / d, ny = dy / d;
+                        const overlap = (minD - d) * 0.5;
+                        a.x -= nx * overlap; a.y -= ny * overlap;
+                        b.x += nx * overlap; b.y += ny * overlap;
+
+                        const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+                        const velAlongNormal = rvx * nx + rvy * ny;
+                        if (velAlongNormal < 0) {
+                            const jImp = -(1.55) * velAlongNormal / (1/a.mass + 1/b.mass);
+                            const boost = 135;
+                            a.vx -= (jImp * nx + nx * boost) / a.mass;
+                            a.vy -= (jImp * ny + ny * boost) / a.mass;
+                            b.vx += (jImp * nx + nx * boost) / b.mass;
+                            b.vy += (jImp * ny + ny * boost) / b.mass;
+                            spawnSparks((a.x + b.x)/2, (a.y + b.y)/2, '#ffffff', 8, 160);
+                        }
                     }
-                });
-                if (roundTime <= 0) {
-                    const top = [...players].sort((a, b) => b.score - a.score)[0];
-                    finishRound([top.id], `Najszybszy refleks: ${top.name} (${top.score} pkt)!`);
-                }
-            }
-            else if (mode.engine === 'race') {
-                const inv = mode.theme === 'invert' ? -1 : 1;
-                players.forEach(p => {
-                    if (!p.alive) return;
-                    let mx = 0, my = 0;
-                    if (p.isCPU) {
-                        mx = 0.85;
-                        const cone = state.cones.find(c => c.x > p.x && c.x - p.x < 95 && Math.abs(c.y - p.y) < 34);
-                        if (cone) my = p.y > cone.y ? 1 : -1;
-                    } else {
-                        if (keys.has(p.left)) mx -= 1;
-                        if (keys.has(p.right)) mx += 1;
-                        if (keys.has(p.act)) my -= 1;
-                        if (keys.has(p.down)) my += 1;
-                        mx *= inv; my *= inv;
-                    }
-                    const nx = Math.max(24, Math.min(W - 24, p.x + mx * 195 * dt));
-                    const ny = Math.max(24, Math.min(H - 24, p.y + my * 195 * dt));
-                    const hit = state.cones.some(c => Math.hypot(nx - c.x, ny - c.y) < c.r + 14);
-                    if (!hit) { p.x = nx; p.y = ny; }
-                    if (p.x >= state.goalX) {
-                        finishRound([p.id], `Meta! Wygrywa ${p.name}!`);
-                    }
-                });
-                if (roundTime <= 0 && phase === 'playing') {
-                    const top = [...players].sort((a, b) => b.x - a.x)[0];
-                    finishRound([top.id], `Koniec czasu! Najdalej: ${top.name}!`);
                 }
             }
 
-            justPressed.clear();
+            // Bombs
+            for (let i = bombs.length - 1; i >= 0; i--) {
+                bombs[i].fuse -= dt;
+                if (bombs[i].fuse <= 0) explode(bombs.splice(i, 1)[0]);
+            }
+
+            waves = waves.filter(w => {
+                w.life -= dt;
+                w.r += (w.maxR - w.r) * Math.min(1, dt * 14);
+                return w.life > 0;
+            });
+
+            particles = particles.filter(p => {
+                p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+                p.vx *= 0.92; p.vy *= 0.92;
+                return p.life > 0;
+            });
+
+            const alive = karts.filter(k => k.alive);
+            if (alive.length <= 1) {
+                if (phase === 'demo') { initRound(true); return; }
+                if (phase === 'playing') {
+                    if (alive.length === 1) scores[alive[0].id]++;
+                    phase = 'roundEnd';
+                    banner.textContent = alive.length === 1
+                        ? `${alive[0].name} wygrywa rundę! (Space / 💥)`
+                        : 'Remis! (Space / 💥)';
+                    banner.classList.remove('hidden');
+                    updateScoreboard();
+                }
+            }
+        }
+
+        function drawTukTuk(k) {
+            ctx.save();
+            ctx.translate(k.x, k.y);
+            ctx.rotate(k.angle);
+
+            if (k.shield) {
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(0, 0, k.r + 7, 0, Math.PI * 2); ctx.stroke();
+            }
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath(); ctx.ellipse(0, 4, k.r + 4, k.r * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Rear wheels
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(-k.r * 0.85, -k.r * 0.78, 12, 6);
+            ctx.fillRect(-k.r * 0.85, k.r * 0.78 - 6, 12, 6);
+
+            // Tuk-Tuk body (pointed front wheel cab!)
+            ctx.fillStyle = k.color;
+            ctx.beginPath();
+            ctx.roundRect(-k.r * 0.85, -k.r * 0.68, k.r * 1.4, k.r * 1.36, 7);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(k.r * 0.45, -k.r * 0.55);
+            ctx.lineTo(k.r * 1.05, 0);
+            ctx.lineTo(k.r * 0.45, k.r * 0.55);
+            ctx.closePath();
+            ctx.fill();
+
+            // Roof canopy
+            ctx.fillStyle = k.trim;
+            ctx.beginPath(); ctx.roundRect(-k.r * 0.62, -k.r * 0.48, k.r * 0.9, k.r * 0.96, 5); ctx.fill();
+
+            // Headlight
+            ctx.fillStyle = k.nitroTimer > 0 ? '#22d3ee' : '#fef08a';
+            ctx.beginPath(); ctx.arc(k.r * 0.88, 0, 4, 0, Math.PI * 2); ctx.fill();
+
+            if (k.mega) {
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.arc(-k.r * 0.4, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
         }
 
         function render() {
-            const mode = MODES[curModeIdx];
-            ctx.fillStyle = mode.theme === 'dark' ? '#050608' : '#12141b';
+            ctx.fillStyle = '#07090f';
             ctx.fillRect(0, 0, W, H);
 
-            // Industrial floor stripes
-            ctx.strokeStyle = 'rgba(250, 204, 21, 0.05)';
-            ctx.lineWidth = 2;
-            for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+            // Danger pit ring background
+            const ringWarn = arenaR < 155;
+            ctx.fillStyle = ringWarn ? '#3b1010' : '#161b2a';
+            ctx.beginPath(); ctx.arc(CX, CY, arenaR + 18, 0, Math.PI * 2); ctx.fill();
 
-            if (mode.engine === 'dodge') {
-                state.hazards?.forEach(h => {
-                    ctx.fillStyle = mode.theme === 'laser' ? '#ef4444' : '#f97316';
-                    if (h.rect) ctx.fillRect(h.x, h.y, h.w, h.h);
-                    else { ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI*2); ctx.fill(); }
-                });
-                players.forEach(p => {
-                    if (!p.alive) return;
-                    ctx.fillStyle = p.color;
-                    ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI*2); ctx.fill();
-                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-                });
-            }
-            else if (mode.engine === 'chicken') {
-                const pressY = 60 + state.progress * (H - 170);
-                ctx.fillStyle = '#334155';
-                ctx.fillRect(100, 0, W - 200, pressY);
-                ctx.fillStyle = '#facc15';
-                ctx.fillRect(100, pressY - 14, W - 200, 14);
-                ctx.fillStyle = '#ef4444';
-                ctx.fillRect(100, H - 90, W - 200, 8);
-                ctx.fillStyle = '#fff'; ctx.font = '900 28px monospace'; ctx.textAlign = 'center';
-                ctx.fillText(`${Math.round(state.progress * 100)}%`, W/2, pressY - 30);
-                players.forEach((p, i) => {
-                    const x = 180 + i * 175;
-                    ctx.fillStyle = p.color;
-                    ctx.fillRect(x - 36, H - 72, 72, 40);
-                    ctx.fillStyle = '#090b10'; ctx.font = 'bold 14px sans-serif';
-                    ctx.fillText(p.locked ? (p.score < 0 ? 'BOOM' : p.score + '%') : 'LIVE', x, H - 47);
-                });
-            }
-            else if (mode.engine === 'mash') {
-                players.forEach((p, i) => {
-                    const bx = 110 + i * 185;
-                    ctx.fillStyle = '#1f2937'; ctx.fillRect(bx, 110, 68, 320);
-                    // Green target zone
-                    const zy = 110 + 320 * (1 - state.zoneMax / 100);
-                    const zh = 320 * ((state.zoneMax - state.zoneMin) / 100);
-                    ctx.fillStyle = 'rgba(34, 197, 94, 0.35)'; ctx.fillRect(bx, zy, 68, zh);
-                    ctx.strokeStyle = '#22c55e'; ctx.strokeRect(bx, zy, 68, zh);
-                    // Player level
-                    const lh = 320 * (p.meter / 100);
-                    ctx.fillStyle = p.color; ctx.fillRect(bx + 10, 110 + 320 - lh, 48, lh);
-                    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-                    ctx.fillText(`${p.name}: ${Math.round(p.score)}`, bx + 34, 460);
-                });
-            }
-            else if (mode.engine === 'roulette') {
-                players.forEach((p, i) => {
-                    const ang = (i / players.length) * Math.PI * 2 - Math.PI / 2;
-                    const px = W/2 + Math.cos(ang) * 200;
-                    const py = H/2 + Math.sin(ang) * 140;
-                    ctx.fillStyle = p.alive ? p.color : '#334155';
-                    ctx.beginPath(); ctx.arc(px, py, 44, 0, Math.PI*2); ctx.fill();
-                    ctx.fillStyle = '#0c0d10'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
-                    ctx.fillText(p.alive ? p.name : 'RIP', px, py + 5);
-                    if (state.holder === i && p.alive) {
-                        ctx.fillStyle = '#ef4444';
-                        ctx.beginPath(); ctx.arc(px, py - 58, 16, 0, Math.PI*2); ctx.fill();
-                        ctx.fillStyle = '#fff'; ctx.font = 'bold 13px monospace';
-                        ctx.fillText(state.fuse.toFixed(1), px, py - 54);
-                    }
-                });
-            }
-            else if (mode.engine === 'pick') {
-                ctx.fillStyle = state.signal ? '#22c55e' : (state.fake ? '#ef4444' : '#334155');
-                ctx.beginPath(); ctx.arc(W/2, H/2 - 30, 115, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = '#fff'; ctx.font = '900 32px sans-serif'; ctx.textAlign = 'center';
-                ctx.fillText(state.signal ? 'TERAZ!' : (state.fake ? 'PUŁAPKA!' : 'CZEKAJ...'), W/2, H/2 - 20);
-                players.forEach((p, i) => {
-                    const x = 160 + i * 185;
-                    ctx.fillStyle = p.color; ctx.font = '900 18px sans-serif';
-                    ctx.fillText(`${p.name}: ${p.score}`, x, H - 55);
-                });
-            }
-            else if (mode.engine === 'race') {
-                ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
-                ctx.fillRect(state.goalX, 0, W - state.goalX, H);
-                state.cones?.forEach(c => {
-                    ctx.fillStyle = mode.theme === 'dark' ? '#1e293b' : '#ea580c';
-                    ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI*2); ctx.fill();
-                });
-                players.forEach(p => {
-                    if (mode.theme === 'dark') {
-                        const g = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, 110);
-                        g.addColorStop(0, 'rgba(250, 204, 21, 0.25)');
-                        g.addColorStop(1, 'rgba(0,0,0,0)');
-                        ctx.fillStyle = g;
-                        ctx.beginPath(); ctx.arc(p.x, p.y, 110, 0, Math.PI*2); ctx.fill();
-                    }
-                    ctx.fillStyle = p.color;
-                    ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, Math.PI*2); ctx.fill();
-                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-                });
-            }
+            // Main arena deck
+            ctx.fillStyle = '#1f2638';
+            ctx.beginPath(); ctx.arc(CX, CY, arenaR, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = ringWarn ? '#ef4444' : '#facc15';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            // Center hazard mark
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.16)';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(CX, CY, 56, 0, Math.PI * 2); ctx.stroke();
+
+            // Pickups
+            pickups.forEach(p => {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2); ctx.fill();
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(p.kind === 'nitro' ? '⚡' : (p.kind === 'mega' ? '💣' : (p.kind === 'shield' ? '🛡' : '⚖')), p.x, p.y + 1);
+            });
+
+            // Bombs
+            bombs.forEach(b => {
+                const pulse = 1 + Math.sin(performance.now() * 0.025) * 0.15;
+                ctx.save();
+                ctx.translate(b.x, b.y);
+                ctx.scale(pulse, pulse);
+                ctx.fillStyle = b.mega ? '#dc2626' : '#0f172a';
+                ctx.beginPath(); ctx.arc(0, 0, b.mega ? 14 : 11, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.restore();
+            });
+
+            // Shockwaves
+            waves.forEach(w => {
+                ctx.strokeStyle = w.col;
+                ctx.globalAlpha = Math.max(0, w.life * 2.5);
+                ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke();
+            });
+            ctx.globalAlpha = 1;
+
+            // Karts
+            karts.forEach(k => { if (k.alive) drawTukTuk(k); });
+
+            // Particles
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life * 1.8);
+                ctx.fillStyle = p.col;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
         }
 
         function loop(ts) {
-            if (!lastTime) lastTime = ts;
-            const dt = Math.min(0.04, (ts - lastTime) / 1000);
-            lastTime = ts;
+            if (!lastTs) lastTs = ts;
+            const dt = Math.min(0.035, (ts - lastTs) / 1000);
+            lastTs = ts;
             step(dt);
             render();
             requestAnimationFrame(loop);
         }
 
         document.addEventListener('keydown', e => {
-            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
-            if (!keys.has(e.code)) justPressed.add(e.code);
+            if (['ArrowUp','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
             keys.add(e.code);
-            if (e.code === 'Space' && phase === 'roundEnd' && !partyMode) startRound(curModeIdx);
+            if (e.code === 'Space' && phase === 'roundEnd') initRound(false);
         });
         document.addEventListener('keyup', e => keys.delete(e.code));
+        document.getElementById('startBtn').addEventListener('click', () => { scores.fill(0); initRound(false); });
 
-        document.getElementById('partyBtn').addEventListener('click', () => {
-            partyMode = true;
-            curModeIdx = Math.floor(Math.random() * MODES.length);
-            refreshModeActive();
-            startRound(curModeIdx);
-        });
-        document.getElementById('playModeBtn').addEventListener('click', () => {
-            partyMode = false;
-            startRound(curModeIdx);
-        });
-
-        buildUI();
-        startRound(0);
-        requestAnimationFrame(loop);
-
-        const bindTk = (el, code, isAct = false) => {
+        const bindTouch = (el, code, isBoom = false) => {
             const on = e => {
                 e.preventDefault();
-                if (!keys.has(code)) justPressed.add(code);
                 keys.add(code);
-                if (isAct && phase === 'roundEnd' && !partyMode) startRound(curModeIdx);
+                if (isBoom && phase === 'roundEnd') initRound(false);
             };
             const off = e => { e.preventDefault(); keys.delete(code); };
             el.addEventListener('pointerdown', on);
@@ -696,10 +561,14 @@
             el.addEventListener('pointerleave', off);
             el.addEventListener('pointercancel', off);
         };
-        bindTk(document.getElementById('tkLeft'), 'ArrowLeft');
-        bindTk(document.getElementById('tkRight'), 'ArrowRight');
-        bindTk(document.getElementById('tkDown'), 'ArrowDown');
-        bindTk(document.getElementById('tkAct'), 'ArrowUp', true);
+        bindTouch(document.getElementById('tkLeft'), 'ArrowLeft');
+        bindTouch(document.getElementById('tkRight'), 'ArrowRight');
+        bindTouch(document.getElementById('tkGas'), 'ArrowUp');
+        bindTouch(document.getElementById('tkBoom'), 'Enter', true);
+
+        buildConfig();
+        initRound(true);
+        requestAnimationFrame(loop);
     </script>
 </body>
 </html>
