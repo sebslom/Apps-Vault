@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MockVid Studio · 3D Device Mockup Animator</title>
+    <title>MockVid Studio 3D · Pro Mockup & Decal Animator</title>
     <style>
         :root {
             --bg: #090b12;
@@ -13,71 +13,76 @@
             --text: #f8fafc;
             --muted: #94a3b8;
             --accent: #7c5cff;
-            --frame-main: #27272a;
-            --frame-side: #52525b;
-            --frame-back: #18181b;
-            --light-angle: 125deg;
-            --light-alpha: 0.22;
-            --glow-color: rgba(56, 189, 248, 0.35);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            height: 100vh;
-            height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
+            background: var(--bg); color: var(--text);
+            height: 100vh; height: 100dvh;
+            display: flex; flex-direction: column; overflow: hidden;
         }
         .topbar {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 9px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
-            gap: 10px; flex-wrap: wrap; z-index: 20;
+            padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+            gap: 8px; flex-wrap: wrap; z-index: 20;
         }
         .brand {
-            font-size: 1.08rem; font-weight: 900;
+            font-size: 1.05rem; font-weight: 900;
             background: linear-gradient(90deg, #a78bfa, #38bdf8, #f472b6);
             -webkit-background-clip: text; background-clip: text; color: transparent;
         }
-        .row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-        .btn, select {
+        .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .btn, select, input[type="number"] {
             background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
-            border-radius: 8px; padding: 6px 10px; font-size: 0.76rem; font-weight: 700;
-            cursor: pointer; outline: none; transition: background 0.15s, border-color 0.15s;
+            border-radius: 7px; padding: 5px 8px; font-size: 0.74rem; font-weight: 700;
+            outline: none;
         }
-        select { width: 100%; }
-        .topbar select { width: auto; }
+        .btn, select { cursor: pointer; }
         .btn:hover { background: #262e4c; border-color: #42507d; }
         .btn-primary { background: linear-gradient(135deg, #6d4aff, #0ea5e9); border: none; }
+        select { width: 100%; }
+        .topbar select { width: auto; }
         .workspace { flex: 1; display: flex; overflow: hidden; min-height: 0; }
         .sidebar {
-            width: 280px; background: var(--panel); border-right: 1px solid var(--border);
-            padding: 12px; display: flex; flex-direction: column; gap: 10px;
+            width: 300px; background: var(--panel); border-right: 1px solid var(--border);
+            padding: 10px; display: flex; flex-direction: column; gap: 9px;
             overflow-y: auto; flex-shrink: 0;
         }
         .box {
             background: var(--panel-alt); border: 1px solid var(--border);
-            border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 7px;
+            border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 6px;
         }
         .label {
-            font-size: 0.66rem; font-weight: 800; text-transform: uppercase;
-            letter-spacing: 0.8px; color: var(--muted);
+            font-size: 0.64rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.85px; color: #7dd3fc;
         }
-        .label-sm { font-size: 0.72rem; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
-        input[type="color"] { width: 100%; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
-        input[type="range"] { width: 100%; accent-color: #38bdf8; }
-        input[type="file"] { font-size: 0.7rem; color: var(--muted); width: 100%; }
+        .ctrl-label {
+            font-size: 0.71rem; color: var(--muted); font-weight: 600;
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+        .slider-row {
+            display: grid; grid-template-columns: 1fr 64px; gap: 6px; align-items: center;
+        }
+        input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+        input[type="number"] {
+            width: 64px; text-align: right; padding: 3px 5px;
+            font-family: ui-monospace, Menlo, monospace; font-size: 0.71rem;
+        }
+        input[type="color"] {
+            width: 100%; height: 26px; border: 1px solid var(--border);
+            border-radius: 6px; background: none; cursor: pointer;
+        }
+        input[type="file"] { font-size: 0.68rem; color: var(--muted); width: 100%; }
+        .color-pair { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .status-note { font-size: 0.68rem; color: #94a3b8; }
 
-        /* 3D Stage */
+        /* 3D WebGL Stage */
         .stage {
             flex: 1; position: relative; overflow: hidden;
-            display: flex; align-items: center; justify-content: center;
-            perspective: 1400px;
-            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #0284c7 100%);
-            transition: background 0.35s;
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 45%, #0284c7 100%);
+            cursor: grab;
         }
+        .stage:active { cursor: grabbing; }
         .stage.anim-bg {
             background-size: 300% 300% !important;
             animation: bgShift 10s ease infinite;
@@ -87,222 +92,45 @@
             50% { background-position: 100% 50%; }
             100% { background-position: 0% 50%; }
         }
-        .ambient-light {
-            position: absolute; inset: 0; pointer-events: none;
-            background: radial-gradient(circle at 50% 42%, var(--glow-color) 0%, transparent 60%);
+        canvas#glCanvas {
+            width: 100%; height: 100%; display: block; touch-action: none;
         }
-        .surface-layer {
-            position: absolute; left: -35%; right: -35%; bottom: -28%; height: 65%;
-            transform: rotateX(74deg); transform-origin: center top;
-            pointer-events: none; display: none;
-        }
-        .surface-layer.desk {
-            display: block;
-            background: radial-gradient(ellipse at center, rgba(255,255,255,0.16) 0%, rgba(15,23,42,0.68) 55%, rgba(0,0,0,0.95) 100%);
-            border-top: 1px solid rgba(255,255,255,0.18);
-        }
-        .surface-layer.grid {
-            display: block;
-            background-image:
-                linear-gradient(rgba(56,189,248,0.22) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(56,189,248,0.22) 1px, transparent 1px);
-            background-size: 46px 46px;
-            background-color: rgba(8, 12, 24, 0.5);
-            border-top: 1px solid rgba(56,189,248,0.4);
-        }
-        .surface-layer.shadow {
-            display: block;
-            background: radial-gradient(ellipse 32% 18% at center 22%, rgba(0,0,0,0.65) 0%, transparent 72%);
+        .stage-hint {
+            position: absolute; top: 10px; right: 12px;
+            font-size: 0.68rem; color: rgba(248, 250, 252, 0.72);
+            background: rgba(9, 11, 18, 0.55); border: 1px solid rgba(255,255,255,0.12);
+            padding: 4px 10px; border-radius: 999px; pointer-events: none;
         }
 
-        .camera-rig {
-            position: relative;
-            transform-style: preserve-3d;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 48px;
-            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-            will-change: transform;
-        }
-
-        /* ==============================================================
-           Volumetric CSS 3D Extruded Device Models
-           ============================================================== */
-        .phone-3d {
-            width: 236px; height: 484px; position: relative;
-            transform-style: preserve-3d;
-        }
-        .phone-face {
-            position: absolute; inset: 0; border-radius: 38px;
-            transform-style: preserve-3d;
-        }
-        .phone-front {
-            background: var(--frame-main); padding: 11px;
-            border: 2px solid var(--frame-side);
-            transform: translateZ(9px);
-        }
-        .phone-front::before {
-            content: ''; position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
-            width: 66px; height: 18px; background: #09090b; border-radius: 999px; z-index: 6;
-        }
-        .phone-back {
-            background: linear-gradient(155deg, var(--frame-side) 0%, var(--frame-back) 65%);
-            border: 2px solid var(--frame-side);
-            transform: rotateY(180deg) translateZ(9px);
-            display: flex; align-items: flex-start; justify-content: flex-start; padding: 26px;
-        }
-        .cam-bump {
-            width: 74px; height: 74px; border-radius: 18px;
-            background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.22);
-            display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 9px;
-        }
-        .cam-lens {
-            border-radius: 50%; background: radial-gradient(circle at 35% 35%, #38bdf8, #0f172a 60%);
-            border: 2px solid #52525b;
-        }
-        .phone-edge-r, .phone-edge-l {
-            position: absolute; top: 28px; bottom: 28px; width: 18px;
-            background: linear-gradient(90deg, var(--frame-back), var(--frame-side), var(--frame-back));
-        }
-        .phone-edge-r { right: -9px; transform: rotateY(90deg); }
-        .phone-edge-l { left: -9px; transform: rotateY(-90deg); }
-        .phone-edge-t, .phone-edge-b {
-            position: absolute; left: 28px; right: 28px; height: 18px;
-            background: linear-gradient(180deg, var(--frame-back), var(--frame-side), var(--frame-back));
-        }
-        .phone-edge-t { top: -9px; transform: rotateX(90deg); }
-        .phone-edge-b { bottom: -9px; transform: rotateX(-90deg); }
-
-        .phone-front .screen, .tablet-front .screen, .laptop-screen .screen {
-            width: 100%; height: 100%; overflow: hidden;
-            background: #0f172a; position: relative;
-        }
-        .phone-front .screen { border-radius: 28px; }
-        .tablet-front .screen { border-radius: 14px; }
-        .laptop-screen .screen { border-radius: 6px; }
-
-        /* 3D Tablet */
-        .tablet-3d {
-            width: 400px; height: 294px; position: relative;
-            transform-style: preserve-3d;
-        }
-        .tablet-front {
-            position: absolute; inset: 0; border-radius: 24px;
-            background: var(--frame-main); padding: 13px;
-            border: 2px solid var(--frame-side); transform: translateZ(7px);
-        }
-        .tablet-back {
-            position: absolute; inset: 0; border-radius: 24px;
-            background: linear-gradient(145deg, var(--frame-side), var(--frame-back));
-            border: 2px solid var(--frame-side);
-            transform: rotateY(180deg) translateZ(7px);
-        }
-        .tablet-edge-r, .tablet-edge-l {
-            position: absolute; top: 20px; bottom: 20px; width: 14px;
-            background: linear-gradient(90deg, var(--frame-back), var(--frame-side), var(--frame-back));
-        }
-        .tablet-edge-r { right: -7px; transform: rotateY(90deg); }
-        .tablet-edge-l { left: -7px; transform: rotateY(-90deg); }
-        .tablet-edge-t, .tablet-edge-b {
-            position: absolute; left: 20px; right: 20px; height: 14px;
-            background: linear-gradient(180deg, var(--frame-back), var(--frame-side), var(--frame-back));
-        }
-        .tablet-edge-t { top: -7px; transform: rotateX(90deg); }
-        .tablet-edge-b { bottom: -7px; transform: rotateX(-90deg); }
-
-        /* 3D Laptop with Hinged Lid + Keyboard Base */
-        .laptop-3d {
-            width: 490px; height: 300px; position: relative;
-            transform-style: preserve-3d;
-        }
-        .laptop-lid-3d {
-            position: absolute; inset: 0; transform-style: preserve-3d;
-            transform-origin: center bottom;
-            transform: rotateX(6deg);
-        }
-        .laptop-screen {
-            position: absolute; inset: 0; border-radius: 16px 16px 6px 6px;
-            background: var(--frame-main); padding: 11px 11px 14px;
-            border: 2px solid var(--frame-side); transform: translateZ(5px);
-        }
-        .laptop-lid-back {
-            position: absolute; inset: 0; border-radius: 16px 16px 6px 6px;
-            background: linear-gradient(150deg, var(--frame-side), var(--frame-back));
-            border: 2px solid var(--frame-side);
-            transform: rotateY(180deg) translateZ(5px);
-            display: flex; align-items: center; justify-content: center;
-            color: rgba(255,255,255,0.22); font-size: 2.2rem; font-weight: 900;
-        }
-        .laptop-deck {
-            position: absolute; left: -12px; right: -12px; bottom: 0; height: 280px;
-            background: linear-gradient(180deg, var(--frame-side) 0%, var(--frame-main) 100%);
-            border: 2px solid var(--frame-side);
-            border-radius: 6px 6px 18px 18px;
-            transform-origin: center bottom;
-            transform: rotateX(86deg) translateY(0px) translateZ(0px);
-            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-            padding: 28px 34px 24px;
-            transform-style: preserve-3d;
-        }
-        .keyboard-grid {
-            width: 100%; height: 132px;
-            display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px;
-            background: rgba(0,0,0,0.4); padding: 8px; border-radius: 8px;
-        }
-        .keycap { background: #1f2430; border-radius: 3px; border: 1px solid rgba(255,255,255,0.08); }
-        .trackpad {
-            width: 34%; height: 56px; border-radius: 8px;
-            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
-        }
-
-        .screen img, .screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .screen-placeholder {
-            width: 100%; height: 100%;
-            background: linear-gradient(160deg, #312e81 0%, #0284c7 55%, #0ea5e9 100%);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 20px; text-align: center; color: #fff; gap: 10px;
-        }
-        .ph-title { font-size: 1.35rem; font-weight: 900; }
-        .ph-sub { font-size: 0.78rem; opacity: 0.85; }
-        .ph-card {
-            width: 82%; height: 42%; border-radius: 12px;
-            background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22);
-            display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.82rem;
-        }
-        .glare {
-            position: absolute; inset: 0; pointer-events: none;
-            background: linear-gradient(var(--light-angle), rgba(255,255,255,var(--light-alpha)) 0%, rgba(255,255,255,0) 48%);
-        }
-
-        /* Timeline bar */
+        /* Timeline */
         .timeline {
             background: var(--panel); border-top: 1px solid var(--border);
-            padding: 9px 16px; display: flex; align-items: center; gap: 12px;
+            padding: 8px 14px; display: flex; align-items: center; gap: 10px;
             overflow-x: auto; z-index: 20;
         }
         .shots-strip { display: flex; align-items: center; gap: 6px; flex: 1; overflow-x: auto; }
         .shot-pill {
             background: var(--panel-alt); border: 2px solid var(--border);
-            border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; font-weight: 700;
+            border-radius: 7px; padding: 5px 10px; font-size: 0.72rem; font-weight: 700;
             cursor: pointer; white-space: nowrap;
         }
         .shot-pill.active { border-color: #38bdf8; color: #38bdf8; }
 
-        /* Fullscreen / OBS Clean Mode */
-        body.clean-mode .topbar, body.clean-mode .sidebar, body.clean-mode .timeline { display: none !important; }
-        .exit-clean-badge {
-            display: none; position: fixed; bottom: 16px; right: 16px; z-index: 99;
+        /* OBS Fullscreen Clean Mode */
+        body.clean-mode .topbar, body.clean-mode .sidebar,
+        body.clean-mode .timeline, body.clean-mode .stage-hint { display: none !important; }
+        .exit-clean {
+            display: none; position: fixed; bottom: 14px; right: 14px; z-index: 99;
             background: rgba(9, 11, 18, 0.78); color: #e2e8f0;
-            border: 1px solid rgba(255,255,255,0.24); border-radius: 999px;
-            padding: 7px 14px; font-size: 0.74rem; font-weight: 700; cursor: pointer; opacity: 0.45;
+            border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+            padding: 7px 14px; font-size: 0.72rem; font-weight: 700; cursor: pointer; opacity: 0.45;
         }
-        .exit-clean-badge:hover { opacity: 1; }
-        body.clean-mode .exit-clean-badge { display: block; }
+        .exit-clean:hover { opacity: 1; }
+        body.clean-mode .exit-clean { display: block; }
 
         @media (max-width: 860px) {
             .workspace { flex-direction: column; }
-            .sidebar { width: 100%; max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+            .sidebar { width: 100%; max-height: 230px; border-right: none; border-bottom: 1px solid var(--border); }
         }
     </style>
 </head>
@@ -315,6 +143,7 @@
                 <option value="1920x1080" selected>Full HD 1920×1080</option>
                 <option value="2560x1440">2K 2560×1440</option>
             </select>
+            <button class="btn" id="resetCamBtn">Reset Pose</button>
             <button class="btn" id="snapJpgBtn">Save JPG</button>
             <button class="btn" id="snapPngBtn">Save PNG</button>
             <button class="btn btn-primary" id="cleanModeBtn">Fullscreen / Hide UI (OBS)</button>
@@ -323,271 +152,303 @@
 
     <div class="workspace">
         <aside class="sidebar">
+            <!-- 1. Model & Custom OBJ -->
             <div class="box">
-                <div class="label">Device Model</div>
+                <div class="label">3D Model & Material</div>
                 <select id="deviceSel">
-                    <option value="phone" selected>3D Smartphone</option>
-                    <option value="laptop">3D Laptop / PC</option>
+                    <option value="laptop" selected>3D Laptop / PC (Hinged)</option>
+                    <option value="tshirt">3D T-Shirt (Koszulka)</option>
+                    <option value="phone">3D Smartphone</option>
                     <option value="tablet">3D Tablet</option>
                     <option value="combo">3D Laptop + Phone Combo</option>
+                    <option value="custom">Custom .OBJ Model</option>
                 </select>
-                <span class="label-sm">Device Finish</span>
                 <select id="finishSel">
-                    <option value="dark" selected>Titanium Dark</option>
-                    <option value="silver">Silver Aluminum</option>
-                    <option value="gold">Desert Gold</option>
-                    <option value="blue">Midnight Blue</option>
+                    <option value="dark" selected>Finish: Titanium Dark</option>
+                    <option value="silver">Finish: Silver Aluminum</option>
+                    <option value="white">Finish: Matte White (T-Shirt)</option>
+                    <option value="gold">Finish: Desert Gold</option>
+                    <option value="blue">Finish: Midnight Blue</option>
+                    <option value="crimson">Finish: Crimson Red</option>
+                    <option value="custom">Finish: Custom Color</option>
                 </select>
+                <div class="color-pair">
+                    <div><span class="ctrl-label">Body Color</span><input type="color" id="bodyColorInput" value="#27272a"></div>
+                    <div><span class="ctrl-label">Trim / Collar</span><input type="color" id="trimColorInput" value="#0f172a"></div>
+                </div>
+                <div id="lidRow">
+                    <div class="ctrl-label">Laptop Lid Angle (°)</div>
+                    <div class="slider-row">
+                        <input type="range" id="lidRange" min="20" max="155" value="108">
+                        <input type="number" id="lidNum" min="20" max="155" value="108">
+                    </div>
+                </div>
+                <span class="ctrl-label">Upload Custom .OBJ Model</span>
+                <input type="file" id="objFile" accept=".obj">
+                <div class="status-note" id="objStatus">Built-in WebGL mesh active</div>
             </div>
 
+            <!-- 2. Screen Media & Base Texture -->
             <div class="box">
-                <div class="label">Screen Media (Image / MP4)</div>
-                <span class="label-sm">Primary Screen</span>
-                <input type="file" id="mediaPrimary" accept="image/*,video/mp4,video/webm">
-                <span class="label-sm">Secondary Screen (Combo)</span>
-                <input type="file" id="mediaSecondary" accept="image/*,video/mp4,video/webm">
-                <button class="btn" id="resetMediaBtn">Reset Sample Screen</button>
+                <div class="label">Screen & Base Texture</div>
+                <span class="ctrl-label">Screen Media (Image / MP4)</span>
+                <input type="file" id="mediaScreen" accept="image/*,video/mp4,video/webm">
+                <span class="ctrl-label">Base Body Texture (PNG/JPG)</span>
+                <input type="file" id="mediaBaseTex" accept="image/*">
+                <div class="row">
+                    <button class="btn" id="clearScreenBtn" style="flex:1">Reset Screen</button>
+                    <button class="btn" id="clearBaseBtn" style="flex:1">Clear Texture</button>
+                </div>
             </div>
 
+            <!-- 3. Surface-Locked Decal -->
             <div class="box">
-                <div class="label">Background & Surface</div>
-                <select id="bgPreset">
-                    <option value="grad1" selected>Gradient: Cyber Indigo</option>
-                    <option value="grad2">Gradient: Sunset Glow</option>
-                    <option value="grad3">Gradient: Ocean Breeze</option>
-                    <option value="grad4">Gradient: Emerald Dark</option>
-                    <option value="studio">Studio Cyclorama</option>
-                    <option value="showroom">Dark Showroom</option>
-                    <option value="solid">Custom Solid Color</option>
+                <div class="label">Model Decal (Sticks to Surface)</div>
+                <input type="file" id="decalFile" accept="image/*">
+                <select id="decalSideSel">
+                    <option value="0" selected>Side: Front Only</option>
+                    <option value="1">Side: Back Only</option>
+                    <option value="2">Side: Both Sides</option>
                 </select>
-                <input type="color" id="bgSolidColor" value="#0f172a" title="Solid Background Color">
-                <span class="label-sm">Background Motion</span>
-                <select id="bgAnimSel">
-                    <option value="on" selected>Animated Gradient</option>
-                    <option value="off">Static</option>
-                </select>
-                <span class="label-sm">Surface / Floor</span>
-                <select id="surfaceSel">
-                    <option value="none">None (Floating)</option>
-                    <option value="desk" selected>Studio Desk Surface</option>
-                    <option value="grid">Cyber Grid Floor</option>
-                    <option value="shadow">Soft Contact Shadow</option>
-                </select>
+                <div class="ctrl-label">Decal X Offset</div>
+                <div class="slider-row"><input type="range" id="decalXRange" min="-0.6" max="0.6" step="0.01" value="0"><input type="number" id="decalXNum" step="0.01" value="0"></div>
+                <div class="ctrl-label">Decal Y Offset</div>
+                <div class="slider-row"><input type="range" id="decalYRange" min="-0.6" max="0.6" step="0.01" value="-0.08"><input type="number" id="decalYNum" step="0.01" value="-0.08"></div>
+                <div class="ctrl-label">Decal Scale</div>
+                <div class="slider-row"><input type="range" id="decalScaleRange" min="0.1" max="1.6" step="0.02" value="0.48"><input type="number" id="decalScaleNum" step="0.02" value="0.48"></div>
+                <div class="ctrl-label">Decal Rotation (°)</div>
+                <div class="slider-row"><input type="range" id="decalRotRange" min="-180" max="180" step="1" value="0"><input type="number" id="decalRotNum" step="1" value="0"></div>
+                <div class="ctrl-label">Decal Opacity</div>
+                <div class="slider-row"><input type="range" id="decalOpRange" min="0" max="1" step="0.02" value="1"><input type="number" id="decalOpNum" step="0.02" value="1"></div>
+                <button class="btn" id="clearDecalBtn">Remove Decal</button>
             </div>
 
+            <!-- 4. Camera & Scene Transform (Sliders + Exact Numbers) -->
             <div class="box">
-                <div class="label">Camera & Shots</div>
+                <div class="label">Camera & Scene Transform</div>
                 <select id="shotSel">
-                    <option value="hero" selected>Hero Tilt</option>
-                    <option value="front">Front Flat</option>
-                    <option value="iso">Isometric 3D</option>
-                    <option value="low">Low Dramatic</option>
-                    <option value="right">Right Angle</option>
-                    <option value="back">Back Showcase (180°)</option>
-                    <option value="top">Top-Down Flatlay</option>
-                    <option value="zoom">Close-up Zoom</option>
+                    <option value="hero" selected>Preset: Hero Tilt</option>
+                    <option value="front">Preset: Front Flat</option>
+                    <option value="iso">Preset: Isometric 3D</option>
+                    <option value="side">Preset: Side Profile</option>
+                    <option value="back">Preset: Back Showcase (180°)</option>
+                    <option value="top">Preset: Top-Down</option>
+                    <option value="zoom">Preset: Close-up</option>
                 </select>
-                <select id="easeSel">
-                    <option value="cubic-bezier(0.22, 1, 0.36, 1)" selected>Ease: Smooth Out</option>
-                    <option value="ease-in-out">Ease: In-Out</option>
-                    <option value="cubic-bezier(0.34, 1.56, 0.64, 1)">Ease: Bounce</option>
-                    <option value="linear">Ease: Linear</option>
+                <select id="orbitSel">
+                    <option value="0" selected>Auto-Orbit: Off</option>
+                    <option value="10">Auto-Orbit: Slow</option>
+                    <option value="26">Auto-Orbit: Medium</option>
+                    <option value="55">Auto-Orbit: Fast</option>
                 </select>
-                <div class="label-sm"><span>Yaw (Y)</span><span id="yawVal">-24°</span></div>
-                <input type="range" id="yawRange" min="-180" max="180" value="-24">
-                <div class="label-sm"><span>Pitch (X)</span><span id="pitchVal">12°</span></div>
-                <input type="range" id="pitchRange" min="-60" max="60" value="12">
-                <div class="label-sm"><span>Roll (Z)</span><span id="rollVal">0°</span></div>
-                <input type="range" id="rollRange" min="-45" max="45" value="0">
-                <div class="label-sm"><span>Zoom</span><span id="zoomVal">0.95x</span></div>
-                <input type="range" id="zoomRange" min="0.45" max="1.45" step="0.05" value="0.95">
-                <div class="label-sm"><span>Perspective (FOV)</span><span id="fovVal">1400px</span></div>
-                <input type="range" id="fovRange" min="600" max="2400" step="50" value="1400">
+                <div class="ctrl-label">Yaw / Rotate Y (°)</div>
+                <div class="slider-row"><input type="range" id="yawRange" min="-180" max="180" step="1" value="-24"><input type="number" id="yawNum" value="-24"></div>
+                <div class="ctrl-label">Pitch / Rotate X (°)</div>
+                <div class="slider-row"><input type="range" id="pitchRange" min="-89" max="89" step="1" value="14"><input type="number" id="pitchNum" value="14"></div>
+                <div class="ctrl-label">Roll / Rotate Z (°)</div>
+                <div class="slider-row"><input type="range" id="rollRange" min="-180" max="180" step="1" value="0"><input type="number" id="rollNum" value="0"></div>
+                <div class="ctrl-label">Camera Zoom</div>
+                <div class="slider-row"><input type="range" id="zoomRange" min="0.3" max="2.6" step="0.02" value="1.0"><input type="number" id="zoomNum" step="0.02" value="1.0"></div>
+                <div class="ctrl-label">Model / Scene Scale</div>
+                <div class="slider-row"><input type="range" id="scaleRange" min="0.3" max="2.5" step="0.02" value="1.0"><input type="number" id="scaleNum" step="0.02" value="1.0"></div>
+                <div class="ctrl-label">FOV (°)</div>
+                <div class="slider-row"><input type="range" id="fovRange" min="20" max="85" step="1" value="44"><input type="number" id="fovNum" value="44"></div>
+                <div class="ctrl-label">Position X</div>
+                <div class="slider-row"><input type="range" id="posXRange" min="-3" max="3" step="0.05" value="0"><input type="number" id="posXNum" step="0.05" value="0"></div>
+                <div class="ctrl-label">Position Y</div>
+                <div class="slider-row"><input type="range" id="posYRange" min="-3" max="3" step="0.05" value="0"><input type="number" id="posYNum" step="0.05" value="0"></div>
+                <div class="ctrl-label">Position Z</div>
+                <div class="slider-row"><input type="range" id="posZRange" min="-4" max="3" step="0.05" value="0"><input type="number" id="posZNum" step="0.05" value="0"></div>
             </div>
 
+            <!-- 5. Lighting & Background -->
             <div class="box">
-                <div class="label">Scene Lighting</div>
+                <div class="label">Lighting & Environment</div>
                 <select id="lightPreset">
-                    <option value="soft" selected>Soft Studio</option>
-                    <option value="rim">Dramatic Rim</option>
-                    <option value="neon">Neon Split Glow</option>
-                    <option value="matte">Flat Matte (No Glare)</option>
+                    <option value="soft" selected>Light: Soft Studio</option>
+                    <option value="rim">Light: Dramatic Rim</option>
+                    <option value="neon">Light: Neon Split</option>
+                    <option value="top">Light: Top Keylight</option>
+                    <option value="matte">Light: Flat Matte</option>
                 </select>
-                <div class="label-sm"><span>Light Angle</span><span id="lAngVal">125°</span></div>
-                <input type="range" id="lAngRange" min="0" max="360" value="125">
-                <div class="label-sm"><span>Glare Intensity</span><span id="lIntVal">22%</span></div>
-                <input type="range" id="lIntRange" min="0" max="55" value="22">
-                <span class="label-sm">Ambient Glow Color</span>
-                <input type="color" id="glowColor" value="#38bdf8">
+                <div class="ctrl-label">Light Azimuth (°)</div>
+                <div class="slider-row"><input type="range" id="lAzRange" min="-180" max="180" value="35"><input type="number" id="lAzNum" value="35"></div>
+                <div class="ctrl-label">Light Elevation (°)</div>
+                <div class="slider-row"><input type="range" id="lElRange" min="-45" max="85" value="42"><input type="number" id="lElNum" value="42"></div>
+                <div class="ctrl-label">Light Intensity</div>
+                <div class="slider-row"><input type="range" id="lIntRange" min="0" max="2" step="0.05" value="0.95"><input type="number" id="lIntNum" step="0.05" value="0.95"></div>
+                <div class="ctrl-label">Specular Gloss</div>
+                <div class="slider-row"><input type="range" id="specRange" min="0" max="1.5" step="0.05" value="0.55"><input type="number" id="specNum" step="0.05" value="0.55"></div>
+                <div class="color-pair">
+                    <div><span class="ctrl-label">Rim Glow</span><input type="color" id="glowColor" value="#38bdf8"></div>
+                    <div><span class="ctrl-label">Solid BG</span><input type="color" id="bgSolidColor" value="#0f172a"></div>
+                </div>
+                <select id="bgPreset">
+                    <option value="grad1" selected>BG: Cyber Indigo</option>
+                    <option value="grad2">BG: Sunset Glow</option>
+                    <option value="grad3">BG: Ocean Breeze</option>
+                    <option value="grad4">BG: Emerald Dark</option>
+                    <option value="studio">BG: Studio Cyclorama</option>
+                    <option value="showroom">BG: Dark Showroom</option>
+                    <option value="solid">BG: Custom Solid</option>
+                </select>
+                <select id="bgAnimSel">
+                    <option value="on" selected>BG Motion: Animated</option>
+                    <option value="off">BG Motion: Static</option>
+                </select>
+                <select id="surfaceSel">
+                    <option value="0">Floor: None (Floating)</option>
+                    <option value="1" selected>Floor: Studio Desk</option>
+                    <option value="2">Floor: Cyber Grid</option>
+                    <option value="3">Floor: Soft Shadow</option>
+                </select>
             </div>
         </aside>
 
         <main class="stage anim-bg" id="stage">
-            <div class="ambient-light"></div>
-            <div class="surface-layer desk" id="surfaceLayer"></div>
-            <div class="camera-rig" id="cameraRig"></div>
+            <canvas id="glCanvas"></canvas>
+            <div class="stage-hint">Drag: Rotate · Shift+Drag: Pan · Wheel: Zoom</div>
         </main>
     </div>
 
     <footer class="timeline">
         <div class="row">
             <button class="btn btn-primary" id="playBtn">▶ Play Timeline</button>
-            <span class="label-sm">Speed: <span id="durVal">2.4s</span></span>
-            <input type="range" id="durRange" min="1" max="5" step="0.2" value="2.4" style="width:85px">
+            <span class="ctrl-label">Duration (s):</span>
+            <input type="number" id="durNum" min="0.6" max="8" step="0.2" value="2.2" style="width:58px">
         </div>
         <div class="shots-strip" id="shotsStrip"></div>
         <div class="row">
-            <button class="btn" id="addShotBtn">+ Add Shot</button>
+            <button class="btn" id="savePoseBtn">Update Shot</button>
+            <button class="btn" id="addShotBtn">+ Shot</button>
             <button class="btn" id="delShotBtn">Remove</button>
         </div>
     </footer>
 
-    <button class="exit-clean-badge" id="exitCleanBtn">Exit Fullscreen (ESC)</button>
+    <button class="exit-clean" id="exitCleanBtn">Exit Fullscreen (ESC)</button>
 
+    <script src="./mock-studio/obj-parser.js"></script>
+    <script src="./mock-studio/models.js"></script>
+    <script src="./mock-studio/renderer.js"></script>
     <script>
         const stage = document.getElementById('stage');
-        const surfaceLayer = document.getElementById('surfaceLayer');
-        const cameraRig = document.getElementById('cameraRig');
-        const shotsStrip = document.getElementById('shotsStrip');
-        const playBtn = document.getElementById('playBtn');
-        const root = document.documentElement;
-
-        const FINISHES = {
-            dark:   ['#27272a', '#52525b', '#18181b'],
-            silver: ['#d4d4d8', '#e4e4e7', '#71717a'],
-            gold:   ['#78593c', '#d6b38c', '#453120'],
-            blue:   ['#1e293b', '#475569', '#0f172a']
-        };
-
-        const SHOTS = {
-            hero:  { yaw: -24, pitch: 12, roll: 0,  zoom: 0.95 },
-            front: { yaw: 0,   pitch: 0,  roll: 0,  zoom: 0.95 },
-            iso:   { yaw: 34,  pitch: 24, roll: -6, zoom: 0.85 },
-            low:   { yaw: -16, pitch: 28, roll: 2,  zoom: 0.98 },
-            right: { yaw: 28,  pitch: 6,  roll: 0,  zoom: 0.95 },
-            back:  { yaw: 162, pitch: 10, roll: 0,  zoom: 0.95 },
-            top:   { yaw: 0,   pitch: 54, roll: 0,  zoom: 0.82 },
-            zoom:  { yaw: -12, pitch: 6,  roll: 0,  zoom: 1.25 }
-        };
+        const glCanvas = document.getElementById('glCanvas');
+        const renderer = new window.MockStudioRenderer(glCanvas);
 
         const BG_PRESETS = {
             grad1: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 45%, #0284c7 100%)',
             grad2: 'linear-gradient(135deg, #4c0519 0%, #ea580c 50%, #facc15 100%)',
             grad3: 'linear-gradient(135deg, #082f49 0%, #0284c7 50%, #22d3ee 100%)',
             grad4: 'linear-gradient(135deg, #052e16 0%, #065f46 50%, #0f172a 100%)',
-            studio: 'radial-gradient(circle at 50% 40%, #334155 0%, #1e293b 55%, #090d16 100%)',
+            studio: 'radial-gradient(circle at 50% 42%, #334155 0%, #1e293b 55%, #090d16 100%)',
             showroom: 'linear-gradient(180deg, #0f172a 0%, #05070e 100%)'
         };
 
-        let deviceMode = 'phone';
-        let primaryMedia = null;
-        let secondaryMedia = null;
-        let timeline = ['hero', 'zoom', 'right', 'iso'];
+        const FINISHES = {
+            dark:    { body: '#27272a', trim: '#0f172a', metal: '#52525b' },
+            silver:  { body: '#d4d4d8', trim: '#27272a', metal: '#e4e4e7' },
+            white:   { body: '#f1f5f9', trim: '#cbd5e1', metal: '#94a3b8' },
+            gold:    { body: '#c8a175', trim: '#3b2b1d', metal: '#e2c299' },
+            blue:    { body: '#1e3a5f', trim: '#0f172a', metal: '#475569' },
+            crimson: { body: '#b91c1c', trim: '#450a0a', metal: '#7f1d1d' }
+        };
+
+        const SHOT_PRESETS = {
+            hero:  { yaw: -24, pitch: 14, roll: 0,  zoom: 1.0,  scale: 1.0, posX: 0, posY: 0, posZ: 0 },
+            front: { yaw: 0,   pitch: 0,  roll: 0,  zoom: 1.0,  scale: 1.0, posX: 0, posY: 0, posZ: 0 },
+            iso:   { yaw: 36,  pitch: 24, roll: -4, zoom: 0.92, scale: 1.0, posX: 0, posY: 0, posZ: 0 },
+            side:  { yaw: -78, pitch: 8,  roll: 0,  zoom: 1.05, scale: 1.0, posX: 0, posY: 0, posZ: 0 },
+            back:  { yaw: 162, pitch: 10, roll: 0,  zoom: 1.0,  scale: 1.0, posX: 0, posY: 0, posZ: 0 },
+            top:   { yaw: 0,   pitch: 66, roll: 0,  zoom: 0.88, scale: 1.0, posX: 0, posY: 0, posZ: 0 },
+            zoom:  { yaw: -14, pitch: 8,  roll: 0,  zoom: 1.5,  scale: 1.0, posX: 0, posY: 0, posZ: 0 }
+        };
+
+        const state = {
+            device: 'laptop',
+            lidAngle: 108,
+            yaw: -24, pitch: 14, roll: 0,
+            zoom: 1.0, scale: 1.0, fov: 44,
+            posX: 0, posY: 0, posZ: 0,
+            lightAz: 35, lightEl: 42, lightInt: 0.95, specInt: 0.55,
+            glowColor: '#38bdf8',
+            bodyColor: '#27272a', trimColor: '#0f172a', metalColor: '#52525b',
+            floorMode: 1,
+            decalX: 0, decalY: -0.08, decalScale: 0.48, decalRot: 0, decalOpacity: 1, decalSide: 0,
+            decalPlanar: true,
+            autoOrbitSpeed: 0
+        };
+
+        let customMesh = null;
+        let timeline = [
+            { name: 'Hero', ...SHOT_PRESETS.hero },
+            { name: 'Zoom', ...SHOT_PRESETS.zoom },
+            { name: 'Side', ...SHOT_PRESETS.side },
+            { name: 'Back', ...SHOT_PRESETS.back }
+        ];
         let curShotIdx = 0;
-        let shotDuration = 2.4;
         let playing = false;
-        let playTimer = null;
+        let animProgress = 0;
+        let animFrom = null;
+        let animTo = null;
+        let lastTs = 0;
 
-        function screenHTML(media, title, sub) {
-            if (media) {
-                return media.isVideo
-                    ? `<video src="${media.url}" autoplay loop muted playsinline></video><div class="glare"></div>`
-                    : `<img src="${media.url}" alt="Screen"><div class="glare"></div>`;
-            }
-            return `
-                <div class="screen-placeholder">
-                    <div class="ph-title">${title}</div>
-                    <div class="ph-sub">${sub}</div>
-                    <div class="ph-card">Upload Image or MP4</div>
-                </div>
-                <div class="glare"></div>
-            `;
+        // Bind paired slider + number input
+        function bindPair(rangeId, numId, key, onChange = null) {
+            const r = document.getElementById(rangeId);
+            const n = document.getElementById(numId);
+            const setVal = (v) => {
+                const parsed = parseFloat(v);
+                if (Number.isNaN(parsed)) return;
+                state[key] = parsed;
+                r.value = parsed;
+                n.value = parsed;
+                if (onChange) onChange(parsed);
+            };
+            r.addEventListener('input', () => setVal(r.value));
+            n.addEventListener('input', () => setVal(n.value));
+            return setVal;
         }
 
-        function buildKeyboard() {
-            return Array.from({ length: 48 }, () => '<div class="keycap"></div>').join('');
+        const setters = {
+            lidAngle:     bindPair('lidRange', 'lidNum', 'lidAngle', () => rebuildMesh()),
+            yaw:          bindPair('yawRange', 'yawNum', 'yaw'),
+            pitch:        bindPair('pitchRange', 'pitchNum', 'pitch'),
+            roll:         bindPair('rollRange', 'rollNum', 'roll'),
+            zoom:         bindPair('zoomRange', 'zoomNum', 'zoom'),
+            scale:        bindPair('scaleRange', 'scaleNum', 'scale'),
+            fov:          bindPair('fovRange', 'fovNum', 'fov'),
+            posX:         bindPair('posXRange', 'posXNum', 'posX'),
+            posY:         bindPair('posYRange', 'posYNum', 'posY'),
+            posZ:         bindPair('posZRange', 'posZNum', 'posZ'),
+            lightAz:      bindPair('lAzRange', 'lAzNum', 'lightAz'),
+            lightEl:      bindPair('lElRange', 'lElNum', 'lightEl'),
+            lightInt:     bindPair('lIntRange', 'lIntNum', 'lightInt'),
+            specInt:      bindPair('specRange', 'specNum', 'specInt'),
+            decalX:       bindPair('decalXRange', 'decalXNum', 'decalX'),
+            decalY:       bindPair('decalYRange', 'decalYNum', 'decalY'),
+            decalScale:   bindPair('decalScaleRange', 'decalScaleNum', 'decalScale'),
+            decalRot:     bindPair('decalRotRange', 'decalRotNum', 'decalRot'),
+            decalOpacity: bindPair('decalOpRange', 'decalOpNum', 'decalOpacity')
+        };
+
+        function syncPoseUI() {
+            ['yaw', 'pitch', 'roll', 'zoom', 'scale', 'posX', 'posY', 'posZ'].forEach(k => {
+                setters[k](Number(state[k].toFixed(2)));
+            });
         }
 
-        function phone3DHTML(media, title, sub) {
-            return `
-                <div class="phone-3d">
-                    <div class="phone-face phone-front"><div class="screen">${screenHTML(media, title, sub)}</div></div>
-                    <div class="phone-face phone-back"><div class="cam-bump"><div class="cam-lens"></div><div class="cam-lens"></div><div class="cam-lens"></div></div></div>
-                    <div class="phone-edge-r"></div><div class="phone-edge-l"></div>
-                    <div class="phone-edge-t"></div><div class="phone-edge-b"></div>
-                </div>
-            `;
-        }
+        function rebuildMesh() {
+            const M = window.MockStudioModels;
+            const d = state.device;
+            document.getElementById('lidRow').style.display = (d === 'laptop' || d === 'combo') ? 'block' : 'none';
+            state.decalPlanar = (d === 'tshirt' || d === 'custom' || d === 'phone' || d === 'tablet' || d === 'laptop' || d === 'combo');
 
-        function laptop3DHTML(media, title, sub) {
-            return `
-                <div class="laptop-3d">
-                    <div class="laptop-lid-3d">
-                        <div class="laptop-screen"><div class="screen">${screenHTML(media, title, sub)}</div></div>
-                        <div class="laptop-lid-back">AV</div>
-                    </div>
-                    <div class="laptop-deck">
-                        <div class="keyboard-grid">${buildKeyboard()}</div>
-                        <div class="trackpad"></div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function tablet3DHTML(media, title, sub) {
-            return `
-                <div class="tablet-3d">
-                    <div class="tablet-front"><div class="screen">${screenHTML(media, title, sub)}</div></div>
-                    <div class="tablet-back"></div>
-                    <div class="tablet-edge-r"></div><div class="tablet-edge-l"></div>
-                    <div class="tablet-edge-t"></div><div class="tablet-edge-b"></div>
-                </div>
-            `;
-        }
-
-        function renderDevices() {
-            if (deviceMode === 'phone') {
-                cameraRig.innerHTML = phone3DHTML(primaryMedia, 'MockVid 3D', 'App Preview');
-            } else if (deviceMode === 'laptop') {
-                cameraRig.innerHTML = laptop3DHTML(primaryMedia, 'MockVid Desktop', 'Web & SaaS Showcase');
-            } else if (deviceMode === 'tablet') {
-                cameraRig.innerHTML = tablet3DHTML(primaryMedia, 'MockVid Pad', 'Tablet Preview');
-            } else {
-                cameraRig.innerHTML = `
-                    <div style="transform:scale(0.84); transform-style:preserve-3d">${laptop3DHTML(primaryMedia, 'Desktop App', 'Primary')}</div>
-                    <div style="transform:translateZ(75px) translateY(35px) scale(0.68); margin-left:-120px; transform-style:preserve-3d">${phone3DHTML(secondaryMedia || primaryMedia, 'Mobile', 'Companion')}</div>
-                `;
-            }
-            applyCameraFromSliders();
-        }
-
-        function applyCameraFromSliders(instant = false) {
-            const yaw = document.getElementById('yawRange').value;
-            const pitch = document.getElementById('pitchRange').value;
-            const roll = document.getElementById('rollRange').value;
-            const zoom = document.getElementById('zoomRange').value;
-            const fov = document.getElementById('fovRange').value;
-
-            document.getElementById('yawVal').textContent = `${yaw}°`;
-            document.getElementById('pitchVal').textContent = `${pitch}°`;
-            document.getElementById('rollVal').textContent = `${roll}°`;
-            document.getElementById('zoomVal').textContent = `${parseFloat(zoom).toFixed(2)}x`;
-            document.getElementById('fovVal').textContent = `${fov}px`;
-
-            stage.style.perspective = `${fov}px`;
-            cameraRig.style.transitionTimingFunction = document.getElementById('easeSel').value;
-            cameraRig.style.transitionDuration = instant ? '0.08s' : `${Math.max(0.4, shotDuration * 0.52)}s`;
-            cameraRig.style.transform = `scale(${zoom}) rotateX(${pitch}deg) rotateY(${yaw}deg) rotateZ(${roll}deg)`;
-        }
-
-        function applyShotPreset(name) {
-            const s = SHOTS[name] || SHOTS.hero;
-            document.getElementById('shotSel').value = name;
-            document.getElementById('yawRange').value = s.yaw;
-            document.getElementById('pitchRange').value = s.pitch;
-            document.getElementById('rollRange').value = s.roll;
-            document.getElementById('zoomRange').value = s.zoom;
-            applyCameraFromSliders(false);
+            if (d === 'phone') renderer.setMesh(M.buildPhone());
+            else if (d === 'tablet') renderer.setMesh(M.buildTablet());
+            else if (d === 'tshirt') renderer.setMesh(M.buildTShirt());
+            else if (d === 'combo') renderer.setMesh(M.buildCombo(state.lidAngle));
+            else if (d === 'custom' && customMesh) renderer.setMesh(customMesh);
+            else renderer.setMesh(M.buildLaptop(state.lidAngle));
         }
 
         function updateBackground() {
@@ -597,173 +458,244 @@
             stage.classList.toggle('anim-bg', p.startsWith('grad') && anim);
         }
 
-        function updateLighting() {
-            const ang = document.getElementById('lAngRange').value;
-            const inten = parseInt(document.getElementById('lIntRange').value, 10) / 100;
-            const glow = document.getElementById('glowColor').value;
-            document.getElementById('lAngVal').textContent = `${ang}°`;
-            document.getElementById('lIntVal').textContent = `${Math.round(inten * 100)}%`;
-            root.style.setProperty('--light-angle', `${ang}deg`);
-            root.style.setProperty('--light-alpha', inten);
-            root.style.setProperty('--glow-color', `${glow}55`);
+        function loadImageFromFile(file, cb) {
+            const img = new Image();
+            img.onload = () => cb(img);
+            img.src = URL.createObjectURL(file);
         }
 
-        function renderTimeline() {
-            shotsStrip.innerHTML = '';
-            timeline.forEach((s, i) => {
-                const pill = document.createElement('div');
-                pill.className = 'shot-pill' + (i === curShotIdx ? ' active' : '');
-                pill.textContent = `${i + 1}. ${s.toUpperCase()}`;
-                pill.addEventListener('click', () => {
-                    curShotIdx = i;
-                    applyShotPreset(timeline[curShotIdx]);
-                    renderTimeline();
-                });
-                shotsStrip.appendChild(pill);
-            });
-        }
-
-        function exportSnapshot(mime = 'image/jpeg') {
-            const [w, h] = document.getElementById('qualitySel').value.split('x').map(Number);
-            const out = document.createElement('canvas');
-            out.width = w; out.height = h;
-            const octx = out.getContext('2d');
-            const p = document.getElementById('bgPreset').value;
-            if (p === 'solid') {
-                octx.fillStyle = document.getElementById('bgSolidColor').value;
+        // Default sample decal (clean vector badge) only when user uploads or optional
+        document.getElementById('deviceSel').addEventListener('change', e => {
+            state.device = e.target.value;
+            if (state.device === 'tshirt') {
+                document.getElementById('finishSel').value = 'white';
+                state.bodyColor = '#f1f5f9'; state.trimColor = '#cbd5e1'; state.metalColor = '#94a3b8';
+                document.getElementById('bodyColorInput').value = state.bodyColor;
+                document.getElementById('trimColorInput').value = state.trimColor;
+                document.getElementById('objStatus').textContent = 'Procedural 3D T-Shirt mesh';
+            } else if (state.device === 'custom' && !customMesh) {
+                document.getElementById('objStatus').textContent = 'Upload an .OBJ file below!';
             } else {
-                const g = octx.createLinearGradient(0, 0, w, h);
-                g.addColorStop(0, '#1e1b4b'); g.addColorStop(0.5, '#4338ca'); g.addColorStop(1, '#0284c7');
-                octx.fillStyle = g;
+                document.getElementById('objStatus').textContent = 'Built-in WebGL mesh active';
             }
-            octx.fillRect(0, 0, w, h);
+            rebuildMesh();
+        });
 
-            const devW = deviceMode === 'phone' ? h * 0.34 : h * 0.92;
-            const devH = deviceMode === 'phone' ? h * 0.72 : h * 0.58;
-            const dx = (w - devW) / 2, dy = (h - devH) / 2;
-            octx.save();
-            octx.shadowColor = 'rgba(0,0,0,0.55)'; octx.shadowBlur = 50; octx.shadowOffsetY = 26;
-            octx.fillStyle = getComputedStyle(root).getPropertyValue('--frame-main').trim();
-            octx.beginPath(); octx.roundRect(dx - 14, dy - 14, devW + 28, devH + 28, deviceMode === 'phone' ? 40 : 18); octx.fill();
-            octx.restore();
-
-            const mediaEl = cameraRig.querySelector('video, img');
-            octx.save();
-            octx.beginPath(); octx.roundRect(dx, dy, devW, devH, deviceMode === 'phone' ? 28 : 10); octx.clip();
-            if (mediaEl) octx.drawImage(mediaEl, dx, dy, devW, devH);
-            else {
-                const sg = octx.createLinearGradient(dx, dy, dx + devW, dy + devH);
-                sg.addColorStop(0, '#312e81'); sg.addColorStop(1, '#0ea5e9');
-                octx.fillStyle = sg; octx.fillRect(dx, dy, devW, devH);
-                octx.fillStyle = '#fff'; octx.font = `bold ${Math.round(h * 0.045)}px sans-serif`;
-                octx.textAlign = 'center'; octx.fillText('MockVid Studio 3D', w / 2, h / 2);
-            }
-            octx.restore();
-
-            const a = document.createElement('a');
-            a.download = `mockvid-${w}x${h}.${mime === 'image/png' ? 'png' : 'jpg'}`;
-            a.href = out.toDataURL(mime, 0.92);
-            a.click();
-        }
-
-        // Bindings
-        document.getElementById('deviceSel').addEventListener('change', e => { deviceMode = e.target.value; renderDevices(); });
         document.getElementById('finishSel').addEventListener('change', e => {
-            const [m, s, b] = FINISHES[e.target.value];
-            root.style.setProperty('--frame-main', m);
-            root.style.setProperty('--frame-side', s);
-            root.style.setProperty('--frame-back', b);
+            const f = FINISHES[e.target.value];
+            if (!f) return;
+            state.bodyColor = f.body; state.trimColor = f.trim; state.metalColor = f.metal;
+            document.getElementById('bodyColorInput').value = f.body;
+            document.getElementById('trimColorInput').value = f.trim;
         });
-        document.getElementById('surfaceSel').addEventListener('change', e => {
-            surfaceLayer.className = 'surface-layer' + (e.target.value === 'none' ? '' : ' ' + e.target.value);
+        document.getElementById('bodyColorInput').addEventListener('input', e => {
+            state.bodyColor = e.target.value;
+            document.getElementById('finishSel').value = 'custom';
         });
+        document.getElementById('trimColorInput').addEventListener('input', e => state.trimColor = e.target.value);
+
+        document.getElementById('objFile').addEventListener('change', e => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    customMesh = window.MockStudioOBJ.parse(reader.result);
+                    state.device = 'custom';
+                    document.getElementById('deviceSel').value = 'custom';
+                    document.getElementById('objStatus').textContent = `Loaded: ${file.name} (${customMesh.vertexCount} verts)`;
+                    rebuildMesh();
+                } catch (err) {
+                    document.getElementById('objStatus').textContent = 'Error: ' + err.message;
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        document.getElementById('mediaScreen').addEventListener('change', e => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.type.startsWith('video/')) {
+                const v = document.createElement('video');
+                v.src = URL.createObjectURL(file);
+                v.loop = true; v.muted = true; v.playsInline = true; v.autoplay = true;
+                v.play().catch(() => {});
+                renderer.setScreenVideo(v);
+            } else {
+                loadImageFromFile(file, img => renderer.setScreenImage(img));
+            }
+        });
+        document.getElementById('clearScreenBtn').addEventListener('click', () => {
+            renderer.clearScreenMedia();
+            document.getElementById('mediaScreen').value = '';
+        });
+
+        document.getElementById('mediaBaseTex').addEventListener('change', e => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            loadImageFromFile(file, img => renderer.setBaseTexture(img));
+        });
+        document.getElementById('clearBaseBtn').addEventListener('click', () => {
+            renderer.setBaseTexture(null);
+            document.getElementById('mediaBaseTex').value = '';
+        });
+
+        document.getElementById('decalFile').addEventListener('change', e => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            loadImageFromFile(file, img => renderer.setDecalImage(img));
+        });
+        document.getElementById('decalSideSel').addEventListener('change', e => state.decalSide = parseInt(e.target.value, 10));
+        document.getElementById('clearDecalBtn').addEventListener('click', () => {
+            renderer.setDecalImage(null);
+            document.getElementById('decalFile').value = '';
+        });
+
+        document.getElementById('shotSel').addEventListener('change', e => {
+            const p = SHOT_PRESETS[e.target.value];
+            if (!p) return;
+            animateToPose(p);
+        });
+        document.getElementById('orbitSel').addEventListener('change', e => state.autoOrbitSpeed = parseFloat(e.target.value));
         document.getElementById('bgPreset').addEventListener('change', updateBackground);
         document.getElementById('bgSolidColor').addEventListener('input', updateBackground);
         document.getElementById('bgAnimSel').addEventListener('change', updateBackground);
-
-        document.getElementById('shotSel').addEventListener('change', e => {
-            timeline[curShotIdx] = e.target.value;
-            applyShotPreset(e.target.value);
-            renderTimeline();
-        });
-        ['yawRange', 'pitchRange', 'rollRange', 'zoomRange', 'fovRange'].forEach(id => {
-            document.getElementById(id).addEventListener('input', () => applyCameraFromSliders(true));
-        });
-        document.getElementById('easeSel').addEventListener('change', () => applyCameraFromSliders(false));
+        document.getElementById('surfaceSel').addEventListener('change', e => state.floorMode = parseInt(e.target.value, 10));
+        document.getElementById('glowColor').addEventListener('input', e => state.glowColor = e.target.value);
 
         document.getElementById('lightPreset').addEventListener('change', e => {
             const v = e.target.value;
-            if (v === 'soft') { document.getElementById('lAngRange').value = 125; document.getElementById('lIntRange').value = 22; document.getElementById('glowColor').value = '#38bdf8'; }
-            else if (v === 'rim') { document.getElementById('lAngRange').value = 210; document.getElementById('lIntRange').value = 38; document.getElementById('glowColor').value = '#f97316'; }
-            else if (v === 'neon') { document.getElementById('lAngRange').value = 45; document.getElementById('lIntRange').value = 34; document.getElementById('glowColor').value = '#e879f9'; }
-            else { document.getElementById('lIntRange').value = 0; }
-            updateLighting();
-        });
-        ['lAngRange', 'lIntRange', 'glowColor'].forEach(id => {
-            document.getElementById(id).addEventListener('input', updateLighting);
+            if (v === 'soft') { setters.lightAz(35); setters.lightEl(42); setters.lightInt(0.95); setters.specInt(0.55); state.glowColor = '#38bdf8'; }
+            else if (v === 'rim') { setters.lightAz(-135); setters.lightEl(25); setters.lightInt(1.25); setters.specInt(0.85); state.glowColor = '#f97316'; }
+            else if (v === 'neon') { setters.lightAz(65); setters.lightEl(12); setters.lightInt(1.1); setters.specInt(0.95); state.glowColor = '#e879f9'; }
+            else if (v === 'top') { setters.lightAz(0); setters.lightEl(80); setters.lightInt(1.0); setters.specInt(0.6); state.glowColor = '#e2e8f0'; }
+            else { setters.lightInt(0.35); setters.specInt(0.05); }
+            document.getElementById('glowColor').value = state.glowColor;
         });
 
-        document.getElementById('mediaPrimary').addEventListener('change', e => {
-            const f = e.target.files?.[0]; if (!f) return;
-            primaryMedia = { url: URL.createObjectURL(f), isVideo: f.type.startsWith('video/') };
-            renderDevices();
-        });
-        document.getElementById('mediaSecondary').addEventListener('change', e => {
-            const f = e.target.files?.[0]; if (!f) return;
-            secondaryMedia = { url: URL.createObjectURL(f), isVideo: f.type.startsWith('video/') };
-            renderDevices();
-        });
-        document.getElementById('resetMediaBtn').addEventListener('click', () => {
-            primaryMedia = null; secondaryMedia = null;
-            document.getElementById('mediaPrimary').value = '';
-            document.getElementById('mediaSecondary').value = '';
-            renderDevices();
-        });
+        document.getElementById('resetCamBtn').addEventListener('click', () => animateToPose(SHOT_PRESETS.hero));
 
-        function restartPlayback() {
-            clearInterval(playTimer);
-            if (!playing) return;
-            playTimer = setInterval(() => {
-                curShotIdx = (curShotIdx + 1) % timeline.length;
-                applyShotPreset(timeline[curShotIdx]);
-                renderTimeline();
-            }, shotDuration * 1000);
-        }
-        playBtn.addEventListener('click', () => {
-            playing = !playing;
-            playBtn.textContent = playing ? '⏸ Pause' : '▶ Play Timeline';
-            if (playing) {
-                curShotIdx = (curShotIdx + 1) % timeline.length;
-                applyShotPreset(timeline[curShotIdx]);
-                renderTimeline();
+        // Drag to orbit, Shift+Drag to pan, Wheel to zoom
+        let dragging = false, lastMX = 0, lastMY = 0;
+        glCanvas.addEventListener('pointerdown', e => {
+            dragging = true;
+            lastMX = e.clientX;
+            lastMY = e.clientY;
+            animTo = null;
+            glCanvas.setPointerCapture(e.pointerId);
+        });
+        glCanvas.addEventListener('pointermove', e => {
+            if (!dragging) return;
+            const dx = e.clientX - lastMX;
+            const dy = e.clientY - lastMY;
+            lastMX = e.clientX; lastMY = e.clientY;
+            if (e.shiftKey) {
+                state.posX = Math.max(-3, Math.min(3, state.posX + dx * 0.008));
+                state.posY = Math.max(-3, Math.min(3, state.posY - dy * 0.008));
+            } else {
+                state.yaw = ((state.yaw + dx * 0.45 + 540) % 360) - 180;
+                state.pitch = Math.max(-89, Math.min(89, state.pitch + dy * 0.4));
             }
-            restartPlayback();
+            syncPoseUI();
         });
-        document.getElementById('durRange').addEventListener('input', e => {
-            shotDuration = parseFloat(e.target.value);
-            document.getElementById('durVal').textContent = `${shotDuration.toFixed(1)}s`;
-            if (playing) restartPlayback();
+        glCanvas.addEventListener('pointerup', () => dragging = false);
+        glCanvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            state.zoom = Math.max(0.3, Math.min(2.6, state.zoom - e.deltaY * 0.001));
+            syncPoseUI();
+        }, { passive: false });
+
+        // Timeline animation
+        function capturePose() {
+            return {
+                yaw: state.yaw, pitch: state.pitch, roll: state.roll,
+                zoom: state.zoom, scale: state.scale,
+                posX: state.posX, posY: state.posY, posZ: state.posZ
+            };
+        }
+        function animateToPose(target) {
+            animFrom = capturePose();
+            animTo = { ...target };
+            animProgress = 0;
+        }
+        function renderTimeline() {
+            const strip = document.getElementById('shotsStrip');
+            strip.innerHTML = '';
+            timeline.forEach((s, i) => {
+                const pill = document.createElement('div');
+                pill.className = 'shot-pill' + (i === curShotIdx ? ' active' : '');
+                pill.textContent = `${i + 1}. ${s.name}`;
+                pill.addEventListener('click', () => {
+                    curShotIdx = i;
+                    animateToPose(timeline[curShotIdx]);
+                    renderTimeline();
+                });
+                strip.appendChild(pill);
+            });
+        }
+        document.getElementById('savePoseBtn').addEventListener('click', () => {
+            timeline[curShotIdx] = { name: timeline[curShotIdx].name, ...capturePose() };
+            renderTimeline();
         });
         document.getElementById('addShotBtn').addEventListener('click', () => {
-            const ks = Object.keys(SHOTS);
-            timeline.push(ks[timeline.length % ks.length]);
+            timeline.push({ name: `Shot ${timeline.length + 1}`, ...capturePose() });
             curShotIdx = timeline.length - 1;
-            applyShotPreset(timeline[curShotIdx]);
             renderTimeline();
         });
         document.getElementById('delShotBtn').addEventListener('click', () => {
             if (timeline.length <= 1) return;
             timeline.splice(curShotIdx, 1);
             curShotIdx = Math.max(0, Math.min(curShotIdx, timeline.length - 1));
-            applyShotPreset(timeline[curShotIdx]);
             renderTimeline();
         });
 
+        const playBtn = document.getElementById('playBtn');
+        playBtn.addEventListener('click', () => {
+            playing = !playing;
+            playBtn.textContent = playing ? '⏸ Pause' : '▶ Play Timeline';
+            if (playing) {
+                curShotIdx = (curShotIdx + 1) % timeline.length;
+                animateToPose(timeline[curShotIdx]);
+                renderTimeline();
+            }
+        });
+
+        // High-res Snapshot Export (composites background gradient + WebGL render)
+        function exportSnapshot(mime = 'image/jpeg') {
+            const [w, h] = document.getElementById('qualitySel').value.split('x').map(Number);
+            const prevW = glCanvas.width, prevH = glCanvas.height;
+            glCanvas.width = w; glCanvas.height = h;
+            renderer.gl.viewport(0, 0, w, h);
+            renderer.render(state);
+
+            const out = document.createElement('canvas');
+            out.width = w; out.height = h;
+            const octx = out.getContext('2d');
+            const bgP = document.getElementById('bgPreset').value;
+            if (bgP === 'solid') {
+                octx.fillStyle = document.getElementById('bgSolidColor').value;
+            } else {
+                const g = octx.createLinearGradient(0, 0, w, h);
+                g.addColorStop(0, '#1e1b4b'); g.addColorStop(0.5, '#312e81'); g.addColorStop(1, '#0284c7');
+                octx.fillStyle = g;
+            }
+            octx.fillRect(0, 0, w, h);
+            octx.drawImage(glCanvas, 0, 0, w, h);
+
+            glCanvas.width = prevW; glCanvas.height = prevH;
+            renderer.gl.viewport(0, 0, prevW, prevH);
+
+            const a = document.createElement('a');
+            a.download = `mockvid-3d-${w}x${h}.${mime === 'image/png' ? 'png' : 'jpg'}`;
+            a.href = out.toDataURL(mime, 0.94);
+            a.click();
+        }
         document.getElementById('snapJpgBtn').addEventListener('click', () => exportSnapshot('image/jpeg'));
         document.getElementById('snapPngBtn').addEventListener('click', () => exportSnapshot('image/png'));
 
-        function enterClean() { document.body.classList.add('clean-mode'); document.documentElement.requestFullscreen?.().catch(() => {}); }
-        function exitClean() { document.body.classList.remove('clean-mode'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
+        // OBS Fullscreen Clean Mode
+        const enterClean = () => { document.body.classList.add('clean-mode'); document.documentElement.requestFullscreen?.().catch(() => {}); };
+        const exitClean = () => { document.body.classList.remove('clean-mode'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
         document.getElementById('cleanModeBtn').addEventListener('click', enterClean);
         document.getElementById('exitCleanBtn').addEventListener('click', exitClean);
         document.addEventListener('keydown', e => {
@@ -771,11 +703,47 @@
             if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') { e.preventDefault(); playBtn.click(); }
         });
 
+        function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+        function frame(ts) {
+            if (!lastTs) lastTs = ts;
+            const dt = Math.min(0.05, (ts - lastTs) / 1000);
+            lastTs = ts;
+
+            if (animTo && animFrom) {
+                const dur = Math.max(0.4, parseFloat(document.getElementById('durNum').value) || 2.0);
+                animProgress = Math.min(1, animProgress + dt / (dur * 0.72));
+                const e = easeOutCubic(animProgress);
+                ['yaw', 'pitch', 'roll', 'zoom', 'scale', 'posX', 'posY', 'posZ'].forEach(k => {
+                    state[k] = animFrom[k] + (animTo[k] - animFrom[k]) * e;
+                });
+                syncPoseUI();
+                if (animProgress >= 1) {
+                    animTo = null;
+                    if (playing) {
+                        setTimeout(() => {
+                            if (!playing) return;
+                            curShotIdx = (curShotIdx + 1) % timeline.length;
+                            animateToPose(timeline[curShotIdx]);
+                            renderTimeline();
+                        }, dur * 280);
+                    }
+                }
+            } else if (state.autoOrbitSpeed > 0 && !dragging) {
+                state.yaw = ((state.yaw + state.autoOrbitSpeed * dt + 540) % 360) - 180;
+                syncPoseUI();
+            }
+
+            renderer.resize(stage.clientWidth, stage.clientHeight);
+            renderer.render(state);
+            requestAnimationFrame(frame);
+        }
+
+        // Boot
         updateBackground();
-        updateLighting();
-        renderDevices();
-        applyShotPreset('hero');
+        rebuildMesh();
         renderTimeline();
+        requestAnimationFrame(frame);
     </script>
 </body>
 </html>
