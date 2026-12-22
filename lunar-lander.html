@@ -33,6 +33,19 @@
             font-size: 0.92rem; font-weight: 800; pointer-events: none;
         }
         .banner.hidden { display: none; }
+        .touch-bar {
+            display: none; position: fixed; bottom: 14px; left: 14px; right: 14px;
+            justify-content: space-between; align-items: center; z-index: 40; pointer-events: none;
+        }
+        .tgroup { display: flex; gap: 8px; pointer-events: auto; }
+        .tbtn {
+            pointer-events: auto; background: rgba(13, 18, 34, 0.85); color: #fff;
+            border: 2px solid #38bdf8; border-radius: 999px; padding: 14px 20px;
+            font-size: 0.95rem; font-weight: 900; touch-action: none;
+        }
+        .tbtn:active { background: #0284c7; }
+        .tbtn-thrust { border-color: #f97316; background: rgba(154, 52, 18, 0.78); padding: 14px 24px; }
+        @media (pointer: coarse), (max-width: 820px) { .touch-bar { display: flex; } .hud { font-size: 0.72rem; padding: 6px 10px; } }
     </style>
 </head>
 <body>
@@ -53,6 +66,13 @@
         <canvas id="c" width="1000" height="580"></canvas>
         <div class="banner hidden" id="banner"></div>
     </main>
+    <div class="touch-bar">
+        <div class="tgroup">
+            <button class="tbtn" id="llLeft">↺</button>
+            <button class="tbtn" id="llRight">↻</button>
+        </div>
+        <button class="tbtn tbtn-thrust" id="llThrust">🔥 THRUST</button>
+    </div>
 
     <script>
         const W = 1000, H = 580;
@@ -293,6 +313,22 @@
 
         resetMission(false);
         requestAnimationFrame(loop);
+
+        const bindLL = (el, code, isThrust = false) => {
+            const on = e => {
+                e.preventDefault();
+                keys.add(code);
+                if (isThrust && state !== 'flying') resetMission(state === 'landed');
+            };
+            const off = e => { e.preventDefault(); keys.delete(code); };
+            el.addEventListener('pointerdown', on);
+            el.addEventListener('pointerup', off);
+            el.addEventListener('pointerleave', off);
+            el.addEventListener('pointercancel', off);
+        };
+        bindLL(document.getElementById('llLeft'), 'ArrowLeft');
+        bindLL(document.getElementById('llRight'), 'ArrowRight');
+        bindLL(document.getElementById('llThrust'), 'ArrowUp', true);
     </script>
 </body>
 </html>

@@ -68,10 +68,25 @@
         .win-msg { color: #4ade80; font-weight: 800; font-size: 0.95rem; min-height: 22px; }
         .hint { font-size: 0.76rem; color: var(--muted); }
         @media (max-width: 520px) {
-            .cell { width: 38px; height: 38px; }
-            .box { width: 32px; height: 32px; }
-            .player { width: 28px; height: 28px; }
+            .cell { width: 32px; height: 32px; }
+            .box { width: 26px; height: 26px; }
+            .player { width: 22px; height: 22px; }
+            .board { padding: 10px; gap: 2px; }
         }
+        .touch-dpad {
+            display: none;
+            grid-template-columns: repeat(3, 52px);
+            grid-template-rows: repeat(2, 52px);
+            gap: 6px;
+            margin-top: 4px;
+        }
+        .tbtn {
+            background: var(--panel); color: #fff; border: 2px solid #38bdf8;
+            border-radius: 12px; font-size: 1.15rem; font-weight: 900;
+            cursor: pointer; touch-action: none;
+        }
+        .tbtn:active { background: #0284c7; transform: scale(0.95); }
+        @media (pointer: coarse), (max-width: 680px) { .touch-dpad { display: grid; } }
     </style>
 </head>
 <body>
@@ -91,6 +106,10 @@
 
     <div class="board" id="board"></div>
     <div class="win-msg" id="winMsg"></div>
+    <div class="touch-dpad">
+        <div></div><button class="tbtn" id="skUp">▲</button><div></div>
+        <button class="tbtn" id="skLeft">◀</button><button class="tbtn" id="skDown">▼</button><button class="tbtn" id="skRight">▶</button>
+    </div>
     <div class="hint">Arrows or WASD to move · Z Undo · R Reset</div>
 
     <script>
@@ -283,6 +302,10 @@
         levelSel.addEventListener('change', () => loadLevel(parseInt(levelSel.value, 10)));
         document.getElementById('undoBtn').addEventListener('click', undo);
         document.getElementById('resetBtn').addEventListener('click', () => loadLevel(curLevel));
+        document.getElementById('skUp').addEventListener('pointerdown', e => { e.preventDefault(); move(-1, 0); });
+        document.getElementById('skDown').addEventListener('pointerdown', e => { e.preventDefault(); move(1, 0); });
+        document.getElementById('skLeft').addEventListener('pointerdown', e => { e.preventDefault(); move(0, -1); });
+        document.getElementById('skRight').addEventListener('pointerdown', e => { e.preventDefault(); move(0, 1); });
 
         loadLevel(0);
     </script>

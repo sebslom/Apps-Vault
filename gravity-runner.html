@@ -130,8 +130,8 @@
         const runner = {
             x: 190,
             y: 0,
-            w: 26,
-            h: 44,
+            w: 16,
+            h: 28,
             vy: 0,
             gravDir: 1, // 1 = down, -1 = up
             grounded: false,
@@ -142,19 +142,19 @@
 
         function initBuildings() {
             bgBuildings = [];
-            for (let i = 0; i < 16; i++) {
+            for (let i = 0; i < 24; i++) {
                 bgBuildings.push({
-                    x: i * 160,
-                    w: 110 + Math.random() * 80,
-                    h: 180 + Math.random() * 240,
+                    x: i * 110,
+                    w: 75 + Math.random() * 55,
+                    h: 130 + Math.random() * 210,
                     tint: Math.random() < 0.5 ? '#cbd5e1' : '#e2e8f0'
                 });
             }
         }
 
         function spawnChunk() {
-            const isStart = genX < 750;
-            const segW = isStart ? 750 : (280 + Math.random() * 240);
+            const isStart = genX < 850;
+            const segW = isStart ? 850 : (260 + Math.random() * 260);
             const hasBottomGap = !isStart && Math.random() < 0.28;
             const hasTopGap = !isStart && !hasBottomGap && Math.random() < 0.28;
 
@@ -163,8 +163,8 @@
                 if (!isStart && Math.random() < 0.55) {
                     barriers.push({
                         x: genX + segW * (0.4 + Math.random() * 0.35),
-                        y: floorY - 58,
-                        w: 20, h: 58, side: 'bottom', broken: false
+                        y: floorY - 38,
+                        w: 13, h: 38, side: 'bottom', broken: false
                     });
                 }
             }
@@ -174,7 +174,7 @@
                     barriers.push({
                         x: genX + segW * (0.3 + Math.random() * 0.4),
                         y: ceilY,
-                        w: 20, h: 58, side: 'top', broken: false
+                        w: 13, h: 38, side: 'top', broken: false
                     });
                 }
             }
@@ -337,11 +337,11 @@
 
             // Distant parallax glass skyscrapers
             bgBuildings.forEach(b => {
-                const bx = ((b.x - cameraX * 0.14) % (16 * 160) + (16 * 160)) % (16 * 160) - 160;
+                const bx = ((b.x - cameraX * 0.14) % (24 * 110) + (24 * 110)) % (24 * 110) - 110;
                 ctx.fillStyle = b.tint;
                 ctx.fillRect(bx, floorY - b.h, b.w, b.h);
                 ctx.fillStyle = 'rgba(255,255,255,0.45)';
-                ctx.fillRect(bx + 10, floorY - b.h + 12, b.w - 20, 6);
+                ctx.fillRect(bx + 8, floorY - b.h + 10, b.w - 16, 4);
             });
 
             // Solid white concrete floor & ceiling tracks with red Runner's Vision edges
@@ -374,10 +374,10 @@
             });
             ctx.globalAlpha = 1;
 
-            // Runner silhouette (stylized Faith-like runner with red scarf!)
+            // Runner silhouette (scaled down for wider Mirror's Edge view)
             ctx.save();
             ctx.translate(runner.x + runner.w / 2, runner.y + runner.h / 2);
-            ctx.scale(1, runner.gravDir);
+            ctx.scale(0.64, 0.64 * runner.gravDir);
 
             // Flowing red scarf
             ctx.strokeStyle = '#e11d48';

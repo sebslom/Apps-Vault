@@ -116,8 +116,23 @@
         .result-banner.hidden { display: none; }
         @media (max-width: 860px) {
             body { flex-direction: column; }
-            .sidebar { width: 100%; max-height: 200px; border-right: none; border-bottom: 1px solid var(--border); }
+            .sidebar { width: 100%; max-height: 175px; border-right: none; border-bottom: 1px solid var(--border); padding: 8px; }
+            .stage { padding: 6px; padding-bottom: 84px; }
+            canvas { max-height: calc(100dvh - 300px); }
         }
+        .touch-bar {
+            display: none; position: fixed; bottom: 10px; left: 10px; right: 10px;
+            justify-content: space-between; align-items: center; z-index: 40; pointer-events: none;
+        }
+        .dpad { display: flex; gap: 6px; pointer-events: auto; }
+        .tbtn {
+            pointer-events: auto; background: rgba(22, 24, 31, 0.88); color: #fff;
+            border: 2px solid #facc15; border-radius: 12px; min-width: 48px; height: 48px;
+            font-size: 1rem; font-weight: 900; touch-action: none;
+        }
+        .tbtn:active { background: #ea580c; }
+        .tbtn-act { border-color: #ef4444; background: rgba(153, 27, 27, 0.82); padding: 0 22px; border-radius: 999px; }
+        @media (pointer: coarse), (max-width: 860px) { .touch-bar { display: flex; } }
     </style>
 </head>
 <body>
@@ -157,6 +172,14 @@
         <canvas id="c" width="900" height="540"></canvas>
         <div class="result-banner hidden" id="resultBanner"></div>
     </main>
+    <div class="touch-bar">
+        <div class="dpad">
+            <button class="tbtn" id="tkLeft">◀</button>
+            <button class="tbtn" id="tkDown">▼</button>
+            <button class="tbtn" id="tkRight">▶</button>
+        </div>
+        <button class="tbtn tbtn-act" id="tkAct">AKCJA / ▲</button>
+    </div>
 
     <script>
         const W = 900, H = 540;
@@ -659,6 +682,24 @@
         buildUI();
         startRound(0);
         requestAnimationFrame(loop);
+
+        const bindTk = (el, code, isAct = false) => {
+            const on = e => {
+                e.preventDefault();
+                if (!keys.has(code)) justPressed.add(code);
+                keys.add(code);
+                if (isAct && phase === 'roundEnd' && !partyMode) startRound(curModeIdx);
+            };
+            const off = e => { e.preventDefault(); keys.delete(code); };
+            el.addEventListener('pointerdown', on);
+            el.addEventListener('pointerup', off);
+            el.addEventListener('pointerleave', off);
+            el.addEventListener('pointercancel', off);
+        };
+        bindTk(document.getElementById('tkLeft'), 'ArrowLeft');
+        bindTk(document.getElementById('tkRight'), 'ArrowRight');
+        bindTk(document.getElementById('tkDown'), 'ArrowDown');
+        bindTk(document.getElementById('tkAct'), 'ArrowUp', true);
     </script>
 </body>
 </html>

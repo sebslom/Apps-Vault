@@ -13,6 +13,12 @@
             --text: #f8fafc;
             --muted: #94a3b8;
             --accent: #7c5cff;
+            --frame-main: #27272a;
+            --frame-side: #52525b;
+            --frame-back: #18181b;
+            --light-angle: 125deg;
+            --light-alpha: 0.22;
+            --glow-color: rgba(56, 189, 248, 0.35);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -41,15 +47,14 @@
             border-radius: 8px; padding: 6px 10px; font-size: 0.76rem; font-weight: 700;
             cursor: pointer; outline: none; transition: background 0.15s, border-color 0.15s;
         }
+        select { width: 100%; }
+        .topbar select { width: auto; }
         .btn:hover { background: #262e4c; border-color: #42507d; }
-        .btn.active { background: var(--accent); border-color: #a78bfa; }
         .btn-primary { background: linear-gradient(135deg, #6d4aff, #0ea5e9); border: none; }
-        .workspace {
-            flex: 1; display: flex; overflow: hidden; min-height: 0;
-        }
+        .workspace { flex: 1; display: flex; overflow: hidden; min-height: 0; }
         .sidebar {
-            width: 265px; background: var(--panel); border-right: 1px solid var(--border);
-            padding: 12px; display: flex; flex-direction: column; gap: 12px;
+            width: 280px; background: var(--panel); border-right: 1px solid var(--border);
+            padding: 12px; display: flex; flex-direction: column; gap: 10px;
             overflow-y: auto; flex-shrink: 0;
         }
         .box {
@@ -57,15 +62,13 @@
             border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 7px;
         }
         .label {
-            font-size: 0.67rem; font-weight: 800; text-transform: uppercase;
+            font-size: 0.66rem; font-weight: 800; text-transform: uppercase;
             letter-spacing: 0.8px; color: var(--muted);
         }
-        .label-sm { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
-        input[type="color"] { width: 34px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
+        .label-sm { font-size: 0.72rem; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
+        input[type="color"] { width: 100%; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
         input[type="range"] { width: 100%; accent-color: #38bdf8; }
         input[type="file"] { font-size: 0.7rem; color: var(--muted); width: 100%; }
-        .chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
-        .chip-grid .btn { padding: 6px 5px; font-size: 0.72rem; text-align: center; }
 
         /* 3D Stage */
         .stage {
@@ -73,7 +76,7 @@
             display: flex; align-items: center; justify-content: center;
             perspective: 1400px;
             background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #0284c7 100%);
-            transition: background 0.4s;
+            transition: background 0.35s;
         }
         .stage.anim-bg {
             background-size: 300% 300% !important;
@@ -84,16 +87,33 @@
             50% { background-position: 100% 50%; }
             100% { background-position: 0% 50%; }
         }
-        .desk-floor {
-            position: absolute; left: -30%; right: -30%; bottom: -25%; height: 62%;
-            background: radial-gradient(ellipse at center, rgba(255,255,255,0.12) 0%, rgba(15,23,42,0.58) 55%, rgba(0,0,0,0.92) 100%);
-            transform: rotateX(72deg);
-            transform-origin: center top;
-            border-top: 1px solid rgba(255,255,255,0.14);
-            pointer-events: none;
-            display: none;
+        .ambient-light {
+            position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(circle at 50% 42%, var(--glow-color) 0%, transparent 60%);
         }
-        .desk-floor.visible { display: block; }
+        .surface-layer {
+            position: absolute; left: -35%; right: -35%; bottom: -28%; height: 65%;
+            transform: rotateX(74deg); transform-origin: center top;
+            pointer-events: none; display: none;
+        }
+        .surface-layer.desk {
+            display: block;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.16) 0%, rgba(15,23,42,0.68) 55%, rgba(0,0,0,0.95) 100%);
+            border-top: 1px solid rgba(255,255,255,0.18);
+        }
+        .surface-layer.grid {
+            display: block;
+            background-image:
+                linear-gradient(rgba(56,189,248,0.22) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56,189,248,0.22) 1px, transparent 1px);
+            background-size: 46px 46px;
+            background-color: rgba(8, 12, 24, 0.5);
+            border-top: 1px solid rgba(56,189,248,0.4);
+        }
+        .surface-layer.shadow {
+            display: block;
+            background: radial-gradient(ellipse 32% 18% at center 22%, rgba(0,0,0,0.65) 0%, transparent 72%);
+        }
 
         .camera-rig {
             position: relative;
@@ -101,92 +121,158 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 44px;
-            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+            gap: 48px;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
 
-        /* Realistic CSS Devices */
-        .device-wrap {
-            transform-style: preserve-3d;
-            position: relative;
-            filter: drop-shadow(0 38px 46px rgba(0, 0, 0, 0.58));
-        }
-        .phone {
-            width: 240px; height: 492px;
-            border-radius: 40px;
-            background: linear-gradient(145deg, #27272a 0%, #09090b 55%, #18181b 100%);
-            padding: 12px;
-            border: 3px solid #52525b;
-            position: relative;
+        /* ==============================================================
+           Volumetric CSS 3D Extruded Device Models
+           ============================================================== */
+        .phone-3d {
+            width: 236px; height: 484px; position: relative;
             transform-style: preserve-3d;
         }
-        .phone::before {
+        .phone-face {
+            position: absolute; inset: 0; border-radius: 38px;
+            transform-style: preserve-3d;
+        }
+        .phone-front {
+            background: var(--frame-main); padding: 11px;
+            border: 2px solid var(--frame-side);
+            transform: translateZ(9px);
+        }
+        .phone-front::before {
             content: ''; position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
-            width: 68px; height: 19px; background: #09090b; border-radius: 999px; z-index: 5;
+            width: 66px; height: 18px; background: #09090b; border-radius: 999px; z-index: 6;
         }
-        .phone .screen {
-            width: 100%; height: 100%; border-radius: 30px; overflow: hidden;
+        .phone-back {
+            background: linear-gradient(155deg, var(--frame-side) 0%, var(--frame-back) 65%);
+            border: 2px solid var(--frame-side);
+            transform: rotateY(180deg) translateZ(9px);
+            display: flex; align-items: flex-start; justify-content: flex-start; padding: 26px;
+        }
+        .cam-bump {
+            width: 74px; height: 74px; border-radius: 18px;
+            background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.22);
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 9px;
+        }
+        .cam-lens {
+            border-radius: 50%; background: radial-gradient(circle at 35% 35%, #38bdf8, #0f172a 60%);
+            border: 2px solid #52525b;
+        }
+        .phone-edge-r, .phone-edge-l {
+            position: absolute; top: 28px; bottom: 28px; width: 18px;
+            background: linear-gradient(90deg, var(--frame-back), var(--frame-side), var(--frame-back));
+        }
+        .phone-edge-r { right: -9px; transform: rotateY(90deg); }
+        .phone-edge-l { left: -9px; transform: rotateY(-90deg); }
+        .phone-edge-t, .phone-edge-b {
+            position: absolute; left: 28px; right: 28px; height: 18px;
+            background: linear-gradient(180deg, var(--frame-back), var(--frame-side), var(--frame-back));
+        }
+        .phone-edge-t { top: -9px; transform: rotateX(90deg); }
+        .phone-edge-b { bottom: -9px; transform: rotateX(-90deg); }
+
+        .phone-front .screen, .tablet-front .screen, .laptop-screen .screen {
+            width: 100%; height: 100%; overflow: hidden;
             background: #0f172a; position: relative;
         }
-        .laptop {
-            width: 520px; height: 340px;
-            display: flex; flex-direction: column; align-items: center;
+        .phone-front .screen { border-radius: 28px; }
+        .tablet-front .screen { border-radius: 14px; }
+        .laptop-screen .screen { border-radius: 6px; }
+
+        /* 3D Tablet */
+        .tablet-3d {
+            width: 400px; height: 294px; position: relative;
             transform-style: preserve-3d;
         }
-        .laptop-lid {
-            width: 470px; height: 298px;
-            border-radius: 16px 16px 4px 4px;
-            background: linear-gradient(145deg, #27272a, #09090b);
-            padding: 11px 11px 14px;
-            border: 2px solid #52525b;
-            position: relative;
+        .tablet-front {
+            position: absolute; inset: 0; border-radius: 24px;
+            background: var(--frame-main); padding: 13px;
+            border: 2px solid var(--frame-side); transform: translateZ(7px);
         }
-        .laptop-lid .screen {
-            width: 100%; height: 100%; border-radius: 6px; overflow: hidden;
-            background: #0f172a; position: relative;
+        .tablet-back {
+            position: absolute; inset: 0; border-radius: 24px;
+            background: linear-gradient(145deg, var(--frame-side), var(--frame-back));
+            border: 2px solid var(--frame-side);
+            transform: rotateY(180deg) translateZ(7px);
         }
-        .laptop-base {
-            width: 520px; height: 14px;
-            background: linear-gradient(180deg, #a1a1aa 0%, #52525b 100%);
-            border-radius: 2px 2px 12px 12px;
-            position: relative;
+        .tablet-edge-r, .tablet-edge-l {
+            position: absolute; top: 20px; bottom: 20px; width: 14px;
+            background: linear-gradient(90deg, var(--frame-back), var(--frame-side), var(--frame-back));
         }
-        .laptop-base::after {
-            content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-            width: 72px; height: 5px; background: #3f3f46; border-radius: 0 0 6px 6px;
+        .tablet-edge-r { right: -7px; transform: rotateY(90deg); }
+        .tablet-edge-l { left: -7px; transform: rotateY(-90deg); }
+        .tablet-edge-t, .tablet-edge-b {
+            position: absolute; left: 20px; right: 20px; height: 14px;
+            background: linear-gradient(180deg, var(--frame-back), var(--frame-side), var(--frame-back));
         }
-        .tablet {
-            width: 390px; height: 290px;
-            border-radius: 24px;
-            background: linear-gradient(145deg, #27272a, #09090b);
-            padding: 14px;
-            border: 3px solid #52525b;
+        .tablet-edge-t { top: -7px; transform: rotateX(90deg); }
+        .tablet-edge-b { bottom: -7px; transform: rotateX(-90deg); }
+
+        /* 3D Laptop with Hinged Lid + Keyboard Base */
+        .laptop-3d {
+            width: 490px; height: 300px; position: relative;
+            transform-style: preserve-3d;
         }
-        .tablet .screen {
-            width: 100%; height: 100%; border-radius: 14px; overflow: hidden;
-            background: #0f172a; position: relative;
+        .laptop-lid-3d {
+            position: absolute; inset: 0; transform-style: preserve-3d;
+            transform-origin: center bottom;
+            transform: rotateX(6deg);
         }
-        .screen img, .screen video {
-            width: 100%; height: 100%; object-fit: cover; display: block;
+        .laptop-screen {
+            position: absolute; inset: 0; border-radius: 16px 16px 6px 6px;
+            background: var(--frame-main); padding: 11px 11px 14px;
+            border: 2px solid var(--frame-side); transform: translateZ(5px);
         }
+        .laptop-lid-back {
+            position: absolute; inset: 0; border-radius: 16px 16px 6px 6px;
+            background: linear-gradient(150deg, var(--frame-side), var(--frame-back));
+            border: 2px solid var(--frame-side);
+            transform: rotateY(180deg) translateZ(5px);
+            display: flex; align-items: center; justify-content: center;
+            color: rgba(255,255,255,0.22); font-size: 2.2rem; font-weight: 900;
+        }
+        .laptop-deck {
+            position: absolute; left: -12px; right: -12px; bottom: 0; height: 280px;
+            background: linear-gradient(180deg, var(--frame-side) 0%, var(--frame-main) 100%);
+            border: 2px solid var(--frame-side);
+            border-radius: 6px 6px 18px 18px;
+            transform-origin: center bottom;
+            transform: rotateX(86deg) translateY(0px) translateZ(0px);
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            padding: 28px 34px 24px;
+            transform-style: preserve-3d;
+        }
+        .keyboard-grid {
+            width: 100%; height: 132px;
+            display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px;
+            background: rgba(0,0,0,0.4); padding: 8px; border-radius: 8px;
+        }
+        .keycap { background: #1f2430; border-radius: 3px; border: 1px solid rgba(255,255,255,0.08); }
+        .trackpad {
+            width: 34%; height: 56px; border-radius: 8px;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+        }
+
+        .screen img, .screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
         .screen-placeholder {
             width: 100%; height: 100%;
             background: linear-gradient(160deg, #312e81 0%, #0284c7 55%, #0ea5e9 100%);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             padding: 20px; text-align: center; color: #fff; gap: 10px;
         }
-        .screen-placeholder .ph-title { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.3px; }
-        .screen-placeholder .ph-sub { font-size: 0.78rem; opacity: 0.85; }
-        .screen-placeholder .ph-card {
+        .ph-title { font-size: 1.35rem; font-weight: 900; }
+        .ph-sub { font-size: 0.78rem; opacity: 0.85; }
+        .ph-card {
             width: 82%; height: 42%; border-radius: 12px;
-            background: rgba(255,255,255,0.16); backdrop-filter: blur(8px);
-            border: 1px solid rgba(255,255,255,0.22);
+            background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22);
             display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.82rem;
         }
         .glare {
             position: absolute; inset: 0; pointer-events: none;
-            background: linear-gradient(125deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 45%);
+            background: linear-gradient(var(--light-angle), rgba(255,255,255,var(--light-alpha)) 0%, rgba(255,255,255,0) 48%);
         }
 
         /* Timeline bar */
@@ -195,44 +281,34 @@
             padding: 9px 16px; display: flex; align-items: center; gap: 12px;
             overflow-x: auto; z-index: 20;
         }
-        .shots-strip {
-            display: flex; align-items: center; gap: 6px; flex: 1; overflow-x: auto;
-        }
+        .shots-strip { display: flex; align-items: center; gap: 6px; flex: 1; overflow-x: auto; }
         .shot-pill {
             background: var(--panel-alt); border: 2px solid var(--border);
             border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; font-weight: 700;
-            cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px;
+            cursor: pointer; white-space: nowrap;
         }
         .shot-pill.active { border-color: #38bdf8; color: #38bdf8; }
 
-        /* Hide UI / Fullscreen Capture Mode (for OBS) */
-        body.clean-mode .topbar,
-        body.clean-mode .sidebar,
-        body.clean-mode .timeline {
-            display: none !important;
-        }
+        /* Fullscreen / OBS Clean Mode */
+        body.clean-mode .topbar, body.clean-mode .sidebar, body.clean-mode .timeline { display: none !important; }
         .exit-clean-badge {
-            display: none;
-            position: fixed; bottom: 16px; right: 16px; z-index: 99;
-            background: rgba(9, 11, 18, 0.75); color: #e2e8f0;
-            border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
-            padding: 7px 14px; font-size: 0.74rem; font-weight: 700;
-            cursor: pointer; opacity: 0.45; transition: opacity 0.2s;
+            display: none; position: fixed; bottom: 16px; right: 16px; z-index: 99;
+            background: rgba(9, 11, 18, 0.78); color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.24); border-radius: 999px;
+            padding: 7px 14px; font-size: 0.74rem; font-weight: 700; cursor: pointer; opacity: 0.45;
         }
         .exit-clean-badge:hover { opacity: 1; }
         body.clean-mode .exit-clean-badge { display: block; }
 
         @media (max-width: 860px) {
             .workspace { flex-direction: column; }
-            .sidebar { width: 100%; max-height: 210px; border-right: none; border-bottom: 1px solid var(--border); }
-            .phone { transform: scale(0.7); }
-            .laptop { transform: scale(0.62); }
+            .sidebar { width: 100%; max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
         }
     </style>
 </head>
 <body>
     <header class="topbar">
-        <div class="brand">MockVid Studio</div>
+        <div class="brand">MockVid Studio 3D</div>
         <div class="row">
             <select id="qualitySel" title="Export Resolution">
                 <option value="1280x720">HD 1280×720</option>
@@ -248,20 +324,27 @@
     <div class="workspace">
         <aside class="sidebar">
             <div class="box">
-                <div class="label">Device Bank</div>
-                <div class="chip-grid" id="deviceGrid">
-                    <button class="btn active" data-dev="phone">Phone</button>
-                    <button class="btn" data-dev="laptop">Laptop / PC</button>
-                    <button class="btn" data-dev="tablet">Tablet</button>
-                    <button class="btn" data-dev="combo">Phone + PC</button>
-                </div>
+                <div class="label">Device Model</div>
+                <select id="deviceSel">
+                    <option value="phone" selected>3D Smartphone</option>
+                    <option value="laptop">3D Laptop / PC</option>
+                    <option value="tablet">3D Tablet</option>
+                    <option value="combo">3D Laptop + Phone Combo</option>
+                </select>
+                <span class="label-sm">Device Finish</span>
+                <select id="finishSel">
+                    <option value="dark" selected>Titanium Dark</option>
+                    <option value="silver">Silver Aluminum</option>
+                    <option value="gold">Desert Gold</option>
+                    <option value="blue">Midnight Blue</option>
+                </select>
             </div>
 
             <div class="box">
                 <div class="label">Screen Media (Image / MP4)</div>
-                <span class="label-sm">Primary Screen:</span>
+                <span class="label-sm">Primary Screen</span>
                 <input type="file" id="mediaPrimary" accept="image/*,video/mp4,video/webm">
-                <span class="label-sm">Secondary Screen (Combo):</span>
+                <span class="label-sm">Secondary Screen (Combo)</span>
                 <input type="file" id="mediaSecondary" accept="image/*,video/mp4,video/webm">
                 <button class="btn" id="resetMediaBtn">Reset Sample Screen</button>
             </div>
@@ -273,42 +356,75 @@
                     <option value="grad2">Gradient: Sunset Glow</option>
                     <option value="grad3">Gradient: Ocean Breeze</option>
                     <option value="grad4">Gradient: Emerald Dark</option>
-                    <option value="solid">Solid Color</option>
+                    <option value="studio">Studio Cyclorama</option>
+                    <option value="showroom">Dark Showroom</option>
+                    <option value="solid">Custom Solid Color</option>
                 </select>
-                <div class="row">
-                    <span class="label-sm">Custom Color:</span>
-                    <input type="color" id="bgSolidColor" value="#0f172a">
-                </div>
-                <label class="row label-sm" style="cursor:pointer">
-                    <input type="checkbox" id="bgAnimChk" checked> Animated Gradient
-                </label>
-                <label class="row label-sm" style="cursor:pointer">
-                    <input type="checkbox" id="deskChk"> Studio Surface (Desk)
-                </label>
+                <input type="color" id="bgSolidColor" value="#0f172a" title="Solid Background Color">
+                <span class="label-sm">Background Motion</span>
+                <select id="bgAnimSel">
+                    <option value="on" selected>Animated Gradient</option>
+                    <option value="off">Static</option>
+                </select>
+                <span class="label-sm">Surface / Floor</span>
+                <select id="surfaceSel">
+                    <option value="none">None (Floating)</option>
+                    <option value="desk" selected>Studio Desk Surface</option>
+                    <option value="grid">Cyber Grid Floor</option>
+                    <option value="shadow">Soft Contact Shadow</option>
+                </select>
             </div>
 
             <div class="box">
-                <div class="label">Camera Angle / Shot</div>
-                <div class="chip-grid" id="shotPresets">
-                    <button class="btn active" data-shot="hero">Hero Tilt</button>
-                    <button class="btn" data-shot="front">Front Flat</button>
-                    <button class="btn" data-shot="iso">Isometric</button>
-                    <button class="btn" data-shot="low">Low Angle</button>
-                    <button class="btn" data-shot="right">Right Pan</button>
-                    <button class="btn" data-shot="zoom">Close-up</button>
-                </div>
-                <span class="label-sm">Transition Easing:</span>
-                <select id="easeSel">
-                    <option value="cubic-bezier(0.22, 1, 0.36, 1)" selected>Smooth Out</option>
-                    <option value="ease-in-out">Ease In-Out</option>
-                    <option value="cubic-bezier(0.34, 1.56, 0.64, 1)">Bounce</option>
-                    <option value="linear">Linear</option>
+                <div class="label">Camera & Shots</div>
+                <select id="shotSel">
+                    <option value="hero" selected>Hero Tilt</option>
+                    <option value="front">Front Flat</option>
+                    <option value="iso">Isometric 3D</option>
+                    <option value="low">Low Dramatic</option>
+                    <option value="right">Right Angle</option>
+                    <option value="back">Back Showcase (180°)</option>
+                    <option value="top">Top-Down Flatlay</option>
+                    <option value="zoom">Close-up Zoom</option>
                 </select>
+                <select id="easeSel">
+                    <option value="cubic-bezier(0.22, 1, 0.36, 1)" selected>Ease: Smooth Out</option>
+                    <option value="ease-in-out">Ease: In-Out</option>
+                    <option value="cubic-bezier(0.34, 1.56, 0.64, 1)">Ease: Bounce</option>
+                    <option value="linear">Ease: Linear</option>
+                </select>
+                <div class="label-sm"><span>Yaw (Y)</span><span id="yawVal">-24°</span></div>
+                <input type="range" id="yawRange" min="-180" max="180" value="-24">
+                <div class="label-sm"><span>Pitch (X)</span><span id="pitchVal">12°</span></div>
+                <input type="range" id="pitchRange" min="-60" max="60" value="12">
+                <div class="label-sm"><span>Roll (Z)</span><span id="rollVal">0°</span></div>
+                <input type="range" id="rollRange" min="-45" max="45" value="0">
+                <div class="label-sm"><span>Zoom</span><span id="zoomVal">0.95x</span></div>
+                <input type="range" id="zoomRange" min="0.45" max="1.45" step="0.05" value="0.95">
+                <div class="label-sm"><span>Perspective (FOV)</span><span id="fovVal">1400px</span></div>
+                <input type="range" id="fovRange" min="600" max="2400" step="50" value="1400">
+            </div>
+
+            <div class="box">
+                <div class="label">Scene Lighting</div>
+                <select id="lightPreset">
+                    <option value="soft" selected>Soft Studio</option>
+                    <option value="rim">Dramatic Rim</option>
+                    <option value="neon">Neon Split Glow</option>
+                    <option value="matte">Flat Matte (No Glare)</option>
+                </select>
+                <div class="label-sm"><span>Light Angle</span><span id="lAngVal">125°</span></div>
+                <input type="range" id="lAngRange" min="0" max="360" value="125">
+                <div class="label-sm"><span>Glare Intensity</span><span id="lIntVal">22%</span></div>
+                <input type="range" id="lIntRange" min="0" max="55" value="22">
+                <span class="label-sm">Ambient Glow Color</span>
+                <input type="color" id="glowColor" value="#38bdf8">
             </div>
         </aside>
 
         <main class="stage anim-bg" id="stage">
-            <div class="desk-floor" id="deskFloor"></div>
+            <div class="ambient-light"></div>
+            <div class="surface-layer desk" id="surfaceLayer"></div>
             <div class="camera-rig" id="cameraRig"></div>
         </main>
     </div>
@@ -316,8 +432,8 @@
     <footer class="timeline">
         <div class="row">
             <button class="btn btn-primary" id="playBtn">▶ Play Timeline</button>
-            <span class="label-sm">Shot Speed: <span id="durVal">2.2s</span></span>
-            <input type="range" id="durRange" min="1" max="5" step="0.2" value="2.2" style="width:85px">
+            <span class="label-sm">Speed: <span id="durVal">2.4s</span></span>
+            <input type="range" id="durRange" min="1" max="5" step="0.2" value="2.4" style="width:85px">
         </div>
         <div class="shots-strip" id="shotsStrip"></div>
         <div class="row">
@@ -330,42 +446,53 @@
 
     <script>
         const stage = document.getElementById('stage');
-        const deskFloor = document.getElementById('deskFloor');
+        const surfaceLayer = document.getElementById('surfaceLayer');
         const cameraRig = document.getElementById('cameraRig');
         const shotsStrip = document.getElementById('shotsStrip');
         const playBtn = document.getElementById('playBtn');
+        const root = document.documentElement;
 
-        const SHOT_TRANSFORMS = {
-            hero:  'rotateY(-22deg) rotateX(10deg) scale(0.95)',
-            front: 'rotateY(0deg) rotateX(0deg) scale(0.96)',
-            iso:   'rotateY(28deg) rotateX(22deg) rotateZ(-4deg) scale(0.88)',
-            low:   'rotateY(-14deg) rotateX(24deg) translateY(18px) scale(0.96)',
-            right: 'rotateY(24deg) rotateX(6deg) scale(0.95)',
-            zoom:  'rotateY(-10deg) rotateX(4deg) scale(1.22)'
+        const FINISHES = {
+            dark:   ['#27272a', '#52525b', '#18181b'],
+            silver: ['#d4d4d8', '#e4e4e7', '#71717a'],
+            gold:   ['#78593c', '#d6b38c', '#453120'],
+            blue:   ['#1e293b', '#475569', '#0f172a']
+        };
+
+        const SHOTS = {
+            hero:  { yaw: -24, pitch: 12, roll: 0,  zoom: 0.95 },
+            front: { yaw: 0,   pitch: 0,  roll: 0,  zoom: 0.95 },
+            iso:   { yaw: 34,  pitch: 24, roll: -6, zoom: 0.85 },
+            low:   { yaw: -16, pitch: 28, roll: 2,  zoom: 0.98 },
+            right: { yaw: 28,  pitch: 6,  roll: 0,  zoom: 0.95 },
+            back:  { yaw: 162, pitch: 10, roll: 0,  zoom: 0.95 },
+            top:   { yaw: 0,   pitch: 54, roll: 0,  zoom: 0.82 },
+            zoom:  { yaw: -12, pitch: 6,  roll: 0,  zoom: 1.25 }
         };
 
         const BG_PRESETS = {
             grad1: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 45%, #0284c7 100%)',
             grad2: 'linear-gradient(135deg, #4c0519 0%, #ea580c 50%, #facc15 100%)',
             grad3: 'linear-gradient(135deg, #082f49 0%, #0284c7 50%, #22d3ee 100%)',
-            grad4: 'linear-gradient(135deg, #052e16 0%, #065f46 50%, #0f172a 100%)'
+            grad4: 'linear-gradient(135deg, #052e16 0%, #065f46 50%, #0f172a 100%)',
+            studio: 'radial-gradient(circle at 50% 40%, #334155 0%, #1e293b 55%, #090d16 100%)',
+            showroom: 'linear-gradient(180deg, #0f172a 0%, #05070e 100%)'
         };
 
         let deviceMode = 'phone';
-        let primaryMedia = null;   // { url, isVideo }
-        let secondaryMedia = null; // { url, isVideo }
+        let primaryMedia = null;
+        let secondaryMedia = null;
         let timeline = ['hero', 'zoom', 'right', 'iso'];
         let curShotIdx = 0;
-        let shotDuration = 2.2;
+        let shotDuration = 2.4;
         let playing = false;
         let playTimer = null;
 
-        function buildScreenHTML(media, title, sub) {
+        function screenHTML(media, title, sub) {
             if (media) {
-                if (media.isVideo) {
-                    return `<video src="${media.url}" autoplay loop muted playsinline></video><div class="glare"></div>`;
-                }
-                return `<img src="${media.url}" alt="Mockup screen"><div class="glare"></div>`;
+                return media.isVideo
+                    ? `<video src="${media.url}" autoplay loop muted playsinline></video><div class="glare"></div>`
+                    : `<img src="${media.url}" alt="Screen"><div class="glare"></div>`;
             }
             return `
                 <div class="screen-placeholder">
@@ -377,29 +504,108 @@
             `;
         }
 
-        function renderDevices() {
-            let html = '';
-            if (deviceMode === 'phone') {
-                html = `<div class="device-wrap"><div class="phone"><div class="screen">${buildScreenHTML(primaryMedia, 'MockVid', 'Your app preview')}</div></div></div>`;
-            } else if (deviceMode === 'laptop') {
-                html = `<div class="device-wrap"><div class="laptop"><div class="laptop-lid"><div class="screen">${buildScreenHTML(primaryMedia, 'MockVid Desktop', 'Web & SaaS Showcase')}</div></div><div class="laptop-base"></div></div></div>`;
-            } else if (deviceMode === 'tablet') {
-                html = `<div class="device-wrap"><div class="tablet"><div class="screen">${buildScreenHTML(primaryMedia, 'MockVid Pad', 'Tablet Showcase')}</div></div></div>`;
-            } else {
-                html = `
-                    <div class="device-wrap"><div class="laptop" style="transform:scale(0.84)"><div class="laptop-lid"><div class="screen">${buildScreenHTML(primaryMedia, 'Desktop App', 'Primary Screen')}</div></div><div class="laptop-base"></div></div></div>
-                    <div class="device-wrap" style="margin-left:-110px; margin-top:70px; transform:translateZ(60px) scale(0.76)"><div class="phone"><div class="screen">${buildScreenHTML(secondaryMedia || primaryMedia, 'Mobile', 'Companion')}</div></div></div>
-                `;
-            }
-            cameraRig.innerHTML = html;
-            applyShot(timeline[curShotIdx]);
+        function buildKeyboard() {
+            return Array.from({ length: 48 }, () => '<div class="keycap"></div>').join('');
         }
 
-        function applyShot(name) {
+        function phone3DHTML(media, title, sub) {
+            return `
+                <div class="phone-3d">
+                    <div class="phone-face phone-front"><div class="screen">${screenHTML(media, title, sub)}</div></div>
+                    <div class="phone-face phone-back"><div class="cam-bump"><div class="cam-lens"></div><div class="cam-lens"></div><div class="cam-lens"></div></div></div>
+                    <div class="phone-edge-r"></div><div class="phone-edge-l"></div>
+                    <div class="phone-edge-t"></div><div class="phone-edge-b"></div>
+                </div>
+            `;
+        }
+
+        function laptop3DHTML(media, title, sub) {
+            return `
+                <div class="laptop-3d">
+                    <div class="laptop-lid-3d">
+                        <div class="laptop-screen"><div class="screen">${screenHTML(media, title, sub)}</div></div>
+                        <div class="laptop-lid-back">AV</div>
+                    </div>
+                    <div class="laptop-deck">
+                        <div class="keyboard-grid">${buildKeyboard()}</div>
+                        <div class="trackpad"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function tablet3DHTML(media, title, sub) {
+            return `
+                <div class="tablet-3d">
+                    <div class="tablet-front"><div class="screen">${screenHTML(media, title, sub)}</div></div>
+                    <div class="tablet-back"></div>
+                    <div class="tablet-edge-r"></div><div class="tablet-edge-l"></div>
+                    <div class="tablet-edge-t"></div><div class="tablet-edge-b"></div>
+                </div>
+            `;
+        }
+
+        function renderDevices() {
+            if (deviceMode === 'phone') {
+                cameraRig.innerHTML = phone3DHTML(primaryMedia, 'MockVid 3D', 'App Preview');
+            } else if (deviceMode === 'laptop') {
+                cameraRig.innerHTML = laptop3DHTML(primaryMedia, 'MockVid Desktop', 'Web & SaaS Showcase');
+            } else if (deviceMode === 'tablet') {
+                cameraRig.innerHTML = tablet3DHTML(primaryMedia, 'MockVid Pad', 'Tablet Preview');
+            } else {
+                cameraRig.innerHTML = `
+                    <div style="transform:scale(0.84); transform-style:preserve-3d">${laptop3DHTML(primaryMedia, 'Desktop App', 'Primary')}</div>
+                    <div style="transform:translateZ(75px) translateY(35px) scale(0.68); margin-left:-120px; transform-style:preserve-3d">${phone3DHTML(secondaryMedia || primaryMedia, 'Mobile', 'Companion')}</div>
+                `;
+            }
+            applyCameraFromSliders();
+        }
+
+        function applyCameraFromSliders(instant = false) {
+            const yaw = document.getElementById('yawRange').value;
+            const pitch = document.getElementById('pitchRange').value;
+            const roll = document.getElementById('rollRange').value;
+            const zoom = document.getElementById('zoomRange').value;
+            const fov = document.getElementById('fovRange').value;
+
+            document.getElementById('yawVal').textContent = `${yaw}°`;
+            document.getElementById('pitchVal').textContent = `${pitch}°`;
+            document.getElementById('rollVal').textContent = `${roll}°`;
+            document.getElementById('zoomVal').textContent = `${parseFloat(zoom).toFixed(2)}x`;
+            document.getElementById('fovVal').textContent = `${fov}px`;
+
+            stage.style.perspective = `${fov}px`;
             cameraRig.style.transitionTimingFunction = document.getElementById('easeSel').value;
-            cameraRig.style.transitionDuration = `${Math.max(0.45, shotDuration * 0.55)}s`;
-            cameraRig.style.transform = SHOT_TRANSFORMS[name] || SHOT_TRANSFORMS.hero;
-            document.querySelectorAll('#shotPresets .btn').forEach(b => b.classList.toggle('active', b.dataset.shot === name));
+            cameraRig.style.transitionDuration = instant ? '0.08s' : `${Math.max(0.4, shotDuration * 0.52)}s`;
+            cameraRig.style.transform = `scale(${zoom}) rotateX(${pitch}deg) rotateY(${yaw}deg) rotateZ(${roll}deg)`;
+        }
+
+        function applyShotPreset(name) {
+            const s = SHOTS[name] || SHOTS.hero;
+            document.getElementById('shotSel').value = name;
+            document.getElementById('yawRange').value = s.yaw;
+            document.getElementById('pitchRange').value = s.pitch;
+            document.getElementById('rollRange').value = s.roll;
+            document.getElementById('zoomRange').value = s.zoom;
+            applyCameraFromSliders(false);
+        }
+
+        function updateBackground() {
+            const p = document.getElementById('bgPreset').value;
+            const anim = document.getElementById('bgAnimSel').value === 'on';
+            stage.style.background = p === 'solid' ? document.getElementById('bgSolidColor').value : BG_PRESETS[p];
+            stage.classList.toggle('anim-bg', p.startsWith('grad') && anim);
+        }
+
+        function updateLighting() {
+            const ang = document.getElementById('lAngRange').value;
+            const inten = parseInt(document.getElementById('lIntRange').value, 10) / 100;
+            const glow = document.getElementById('glowColor').value;
+            document.getElementById('lAngVal').textContent = `${ang}°`;
+            document.getElementById('lIntVal').textContent = `${Math.round(inten * 100)}%`;
+            root.style.setProperty('--light-angle', `${ang}deg`);
+            root.style.setProperty('--light-alpha', inten);
+            root.style.setProperty('--glow-color', `${glow}55`);
         }
 
         function renderTimeline() {
@@ -410,116 +616,103 @@
                 pill.textContent = `${i + 1}. ${s.toUpperCase()}`;
                 pill.addEventListener('click', () => {
                     curShotIdx = i;
-                    applyShot(timeline[curShotIdx]);
+                    applyShotPreset(timeline[curShotIdx]);
                     renderTimeline();
                 });
                 shotsStrip.appendChild(pill);
             });
         }
 
-        function updateBackground() {
-            const p = document.getElementById('bgPreset').value;
-            const anim = document.getElementById('bgAnimChk').checked;
-            stage.style.background = p === 'solid' ? document.getElementById('bgSolidColor').value : BG_PRESETS[p];
-            stage.classList.toggle('anim-bg', p !== 'solid' && anim);
-        }
-
-        function handleUpload(file, isSecondary) {
-            if (!file) return;
-            const url = URL.createObjectURL(file);
-            const isVideo = file.type.startsWith('video/');
-            if (isSecondary) secondaryMedia = { url, isVideo };
-            else primaryMedia = { url, isVideo };
-            renderDevices();
-        }
-
-        // Snapshot Canvas Export (matches chosen resolution)
         function exportSnapshot(mime = 'image/jpeg') {
             const [w, h] = document.getElementById('qualitySel').value.split('x').map(Number);
             const out = document.createElement('canvas');
             out.width = w; out.height = h;
             const octx = out.getContext('2d');
-
-            // Draw matching gradient or solid bg
             const p = document.getElementById('bgPreset').value;
             if (p === 'solid') {
                 octx.fillStyle = document.getElementById('bgSolidColor').value;
-                octx.fillRect(0, 0, w, h);
             } else {
                 const g = octx.createLinearGradient(0, 0, w, h);
-                const palettes = {
-                    grad1: ['#1e1b4b', '#4338ca', '#0284c7'],
-                    grad2: ['#4c0519', '#ea580c', '#facc15'],
-                    grad3: ['#082f49', '#0284c7', '#22d3ee'],
-                    grad4: ['#052e16', '#065f46', '#0f172a']
-                }[p];
-                g.addColorStop(0, palettes[0]);
-                g.addColorStop(0.5, palettes[1]);
-                g.addColorStop(1, palettes[2]);
+                g.addColorStop(0, '#1e1b4b'); g.addColorStop(0.5, '#4338ca'); g.addColorStop(1, '#0284c7');
                 octx.fillStyle = g;
-                octx.fillRect(0, 0, w, h);
             }
+            octx.fillRect(0, 0, w, h);
 
-            // Draw stylized centered device frame & active screen media
             const devW = deviceMode === 'phone' ? h * 0.34 : h * 0.92;
             const devH = deviceMode === 'phone' ? h * 0.72 : h * 0.58;
             const dx = (w - devW) / 2, dy = (h - devH) / 2;
-
             octx.save();
-            octx.shadowColor = 'rgba(0,0,0,0.55)';
-            octx.shadowBlur = 50;
-            octx.shadowOffsetY = 26;
-            octx.fillStyle = '#111827';
-            octx.beginPath();
-            octx.roundRect(dx - 16, dy - 16, devW + 32, devH + 32, deviceMode === 'phone' ? 42 : 20);
-            octx.fill();
+            octx.shadowColor = 'rgba(0,0,0,0.55)'; octx.shadowBlur = 50; octx.shadowOffsetY = 26;
+            octx.fillStyle = getComputedStyle(root).getPropertyValue('--frame-main').trim();
+            octx.beginPath(); octx.roundRect(dx - 14, dy - 14, devW + 28, devH + 28, deviceMode === 'phone' ? 40 : 18); octx.fill();
             octx.restore();
 
             const mediaEl = cameraRig.querySelector('video, img');
             octx.save();
-            octx.beginPath();
-            octx.roundRect(dx, dy, devW, devH, deviceMode === 'phone' ? 30 : 10);
-            octx.clip();
-            if (mediaEl) {
-                octx.drawImage(mediaEl, dx, dy, devW, devH);
-            } else {
+            octx.beginPath(); octx.roundRect(dx, dy, devW, devH, deviceMode === 'phone' ? 28 : 10); octx.clip();
+            if (mediaEl) octx.drawImage(mediaEl, dx, dy, devW, devH);
+            else {
                 const sg = octx.createLinearGradient(dx, dy, dx + devW, dy + devH);
                 sg.addColorStop(0, '#312e81'); sg.addColorStop(1, '#0ea5e9');
-                octx.fillStyle = sg;
-                octx.fillRect(dx, dy, devW, devH);
-                octx.fillStyle = '#ffffff';
-                octx.font = `bold ${Math.round(h * 0.045)}px sans-serif`;
-                octx.textAlign = 'center';
-                octx.fillText('MockVid Studio', w / 2, h / 2);
+                octx.fillStyle = sg; octx.fillRect(dx, dy, devW, devH);
+                octx.fillStyle = '#fff'; octx.font = `bold ${Math.round(h * 0.045)}px sans-serif`;
+                octx.textAlign = 'center'; octx.fillText('MockVid Studio 3D', w / 2, h / 2);
             }
             octx.restore();
 
-            const ext = mime === 'image/png' ? 'png' : 'jpg';
             const a = document.createElement('a');
-            a.download = `mockvid-${w}x${h}.${ext}`;
+            a.download = `mockvid-${w}x${h}.${mime === 'image/png' ? 'png' : 'jpg'}`;
             a.href = out.toDataURL(mime, 0.92);
             a.click();
         }
 
         // Bindings
-        document.querySelectorAll('#deviceGrid .btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                deviceMode = btn.dataset.dev;
-                document.querySelectorAll('#deviceGrid .btn').forEach(b => b.classList.toggle('active', b === btn));
-                renderDevices();
-            });
+        document.getElementById('deviceSel').addEventListener('change', e => { deviceMode = e.target.value; renderDevices(); });
+        document.getElementById('finishSel').addEventListener('change', e => {
+            const [m, s, b] = FINISHES[e.target.value];
+            root.style.setProperty('--frame-main', m);
+            root.style.setProperty('--frame-side', s);
+            root.style.setProperty('--frame-back', b);
+        });
+        document.getElementById('surfaceSel').addEventListener('change', e => {
+            surfaceLayer.className = 'surface-layer' + (e.target.value === 'none' ? '' : ' ' + e.target.value);
+        });
+        document.getElementById('bgPreset').addEventListener('change', updateBackground);
+        document.getElementById('bgSolidColor').addEventListener('input', updateBackground);
+        document.getElementById('bgAnimSel').addEventListener('change', updateBackground);
+
+        document.getElementById('shotSel').addEventListener('change', e => {
+            timeline[curShotIdx] = e.target.value;
+            applyShotPreset(e.target.value);
+            renderTimeline();
+        });
+        ['yawRange', 'pitchRange', 'rollRange', 'zoomRange', 'fovRange'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => applyCameraFromSliders(true));
+        });
+        document.getElementById('easeSel').addEventListener('change', () => applyCameraFromSliders(false));
+
+        document.getElementById('lightPreset').addEventListener('change', e => {
+            const v = e.target.value;
+            if (v === 'soft') { document.getElementById('lAngRange').value = 125; document.getElementById('lIntRange').value = 22; document.getElementById('glowColor').value = '#38bdf8'; }
+            else if (v === 'rim') { document.getElementById('lAngRange').value = 210; document.getElementById('lIntRange').value = 38; document.getElementById('glowColor').value = '#f97316'; }
+            else if (v === 'neon') { document.getElementById('lAngRange').value = 45; document.getElementById('lIntRange').value = 34; document.getElementById('glowColor').value = '#e879f9'; }
+            else { document.getElementById('lIntRange').value = 0; }
+            updateLighting();
+        });
+        ['lAngRange', 'lIntRange', 'glowColor'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateLighting);
         });
 
-        document.querySelectorAll('#shotPresets .btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                timeline[curShotIdx] = btn.dataset.shot;
-                applyShot(btn.dataset.shot);
-                renderTimeline();
-            });
+        document.getElementById('mediaPrimary').addEventListener('change', e => {
+            const f = e.target.files?.[0]; if (!f) return;
+            primaryMedia = { url: URL.createObjectURL(f), isVideo: f.type.startsWith('video/') };
+            renderDevices();
         });
-
-        document.getElementById('mediaPrimary').addEventListener('change', e => handleUpload(e.target.files?.[0], false));
-        document.getElementById('mediaSecondary').addEventListener('change', e => handleUpload(e.target.files?.[0], true));
+        document.getElementById('mediaSecondary').addEventListener('change', e => {
+            const f = e.target.files?.[0]; if (!f) return;
+            secondaryMedia = { url: URL.createObjectURL(f), isVideo: f.type.startsWith('video/') };
+            renderDevices();
+        });
         document.getElementById('resetMediaBtn').addEventListener('click', () => {
             primaryMedia = null; secondaryMedia = null;
             document.getElementById('mediaPrimary').value = '';
@@ -527,78 +720,61 @@
             renderDevices();
         });
 
-        document.getElementById('bgPreset').addEventListener('change', updateBackground);
-        document.getElementById('bgSolidColor').addEventListener('input', updateBackground);
-        document.getElementById('bgAnimChk').addEventListener('change', updateBackground);
-        document.getElementById('deskChk').addEventListener('change', e => deskFloor.classList.toggle('visible', e.target.checked));
-        document.getElementById('easeSel').addEventListener('change', () => applyShot(timeline[curShotIdx]));
-
-        document.getElementById('durRange').addEventListener('input', e => {
-            shotDuration = parseFloat(e.target.value);
-            document.getElementById('durVal').textContent = `${shotDuration.toFixed(1)}s`;
-            if (playing) restartPlayback();
-        });
-
         function restartPlayback() {
             clearInterval(playTimer);
             if (!playing) return;
             playTimer = setInterval(() => {
                 curShotIdx = (curShotIdx + 1) % timeline.length;
-                applyShot(timeline[curShotIdx]);
+                applyShotPreset(timeline[curShotIdx]);
                 renderTimeline();
             }, shotDuration * 1000);
         }
-
         playBtn.addEventListener('click', () => {
             playing = !playing;
             playBtn.textContent = playing ? '⏸ Pause' : '▶ Play Timeline';
             if (playing) {
                 curShotIdx = (curShotIdx + 1) % timeline.length;
-                applyShot(timeline[curShotIdx]);
+                applyShotPreset(timeline[curShotIdx]);
                 renderTimeline();
             }
             restartPlayback();
         });
-
+        document.getElementById('durRange').addEventListener('input', e => {
+            shotDuration = parseFloat(e.target.value);
+            document.getElementById('durVal').textContent = `${shotDuration.toFixed(1)}s`;
+            if (playing) restartPlayback();
+        });
         document.getElementById('addShotBtn').addEventListener('click', () => {
-            const keys = Object.keys(SHOT_TRANSFORMS);
-            timeline.push(keys[timeline.length % keys.length]);
+            const ks = Object.keys(SHOTS);
+            timeline.push(ks[timeline.length % ks.length]);
             curShotIdx = timeline.length - 1;
-            applyShot(timeline[curShotIdx]);
+            applyShotPreset(timeline[curShotIdx]);
             renderTimeline();
         });
-
         document.getElementById('delShotBtn').addEventListener('click', () => {
             if (timeline.length <= 1) return;
             timeline.splice(curShotIdx, 1);
             curShotIdx = Math.max(0, Math.min(curShotIdx, timeline.length - 1));
-            applyShot(timeline[curShotIdx]);
+            applyShotPreset(timeline[curShotIdx]);
             renderTimeline();
         });
 
         document.getElementById('snapJpgBtn').addEventListener('click', () => exportSnapshot('image/jpeg'));
         document.getElementById('snapPngBtn').addEventListener('click', () => exportSnapshot('image/png'));
 
-        function enterClean() {
-            document.body.classList.add('clean-mode');
-            document.documentElement.requestFullscreen?.().catch(() => {});
-        }
-        function exitClean() {
-            document.body.classList.remove('clean-mode');
-            if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-        }
+        function enterClean() { document.body.classList.add('clean-mode'); document.documentElement.requestFullscreen?.().catch(() => {}); }
+        function exitClean() { document.body.classList.remove('clean-mode'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
         document.getElementById('cleanModeBtn').addEventListener('click', enterClean);
         document.getElementById('exitCleanBtn').addEventListener('click', exitClean);
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && document.body.classList.contains('clean-mode')) exitClean();
-            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
-                e.preventDefault();
-                playBtn.click();
-            }
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') { e.preventDefault(); playBtn.click(); }
         });
 
         updateBackground();
+        updateLighting();
         renderDevices();
+        applyShotPreset('hero');
         renderTimeline();
     </script>
 </body>
