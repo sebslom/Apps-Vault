@@ -140,9 +140,29 @@
         .banner.hidden { opacity: 0; }
         @media (max-width: 800px) {
             body { flex-direction: column; }
-            .sidebar { width: 100%; max-height: 190px; border-right: none; border-bottom: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; }
-            .box { flex: 1; min-width: 160px; }
+            .sidebar { width: 100%; max-height: 165px; border-right: none; border-bottom: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; padding: 8px; gap: 6px; }
+            .box { flex: 1; min-width: 145px; padding: 7px; }
+            .stage { padding: 6px; padding-bottom: 92px; }
+            canvas { max-height: calc(100dvh - 265px); }
         }
+        .touch-bar {
+            display: none; position: fixed; bottom: 10px; left: 10px; right: 10px;
+            justify-content: space-between; align-items: flex-end; z-index: 40; pointer-events: none;
+        }
+        .dpad {
+            display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px);
+            gap: 4px; pointer-events: auto;
+        }
+        .tbtn {
+            pointer-events: auto; background: rgba(19, 24, 42, 0.88); color: #fff;
+            border: 2px solid #facc15; border-radius: 10px; font-size: 1rem; font-weight: 900; touch-action: none;
+        }
+        .tbtn:active { background: #b45309; }
+        .tbtn-fire {
+            width: 72px; height: 72px; border-radius: 50%; border-color: #ef4444;
+            background: rgba(153, 27, 27, 0.88); font-size: 0.78rem; letter-spacing: 0.5px;
+        }
+        @media (pointer: coarse), (max-width: 800px) { .touch-bar { display: flex; } }
     </style>
 </head>
 <body>
@@ -175,6 +195,13 @@
         <div class="banner" id="banner">Click New Match (Space = Next Round)</div>
         <canvas id="arena" width="840" height="588"></canvas>
     </main>
+    <div class="touch-bar">
+        <div class="dpad">
+            <div></div><button class="tbtn" id="tkUp">▲</button><div></div>
+            <button class="tbtn" id="tkLeft">◀</button><button class="tbtn" id="tkDown">▼</button><button class="tbtn" id="tkRight">▶</button>
+        </div>
+        <button class="tbtn tbtn-fire" id="tkFire">FIRE</button>
+    </div>
 
     <script>
         const COLS = 10, ROWS = 7, CELL = 84;
@@ -545,6 +572,24 @@
         buildConfig();
         spawnTanks(true);
         requestAnimationFrame(loop);
+
+        const bindTank = (el, code, isFire = false) => {
+            const on = e => {
+                e.preventDefault();
+                keysDown.add(code);
+                if (isFire && phase === 'roundEnd') startRound(false);
+            };
+            const off = e => { e.preventDefault(); keysDown.delete(code); };
+            el.addEventListener('pointerdown', on);
+            el.addEventListener('pointerup', off);
+            el.addEventListener('pointerleave', off);
+            el.addEventListener('pointercancel', off);
+        };
+        bindTank(document.getElementById('tkUp'), 'ArrowUp');
+        bindTank(document.getElementById('tkDown'), 'ArrowDown');
+        bindTank(document.getElementById('tkLeft'), 'ArrowLeft');
+        bindTank(document.getElementById('tkRight'), 'ArrowRight');
+        bindTank(document.getElementById('tkFire'), 'Enter', true);
     </script>
 </body>
 </html>

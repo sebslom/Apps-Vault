@@ -71,8 +71,8 @@
 </head>
 <body>
     <div class="hud">
-        <div class="hud-badge">DIST: <b id="distEl">0m</b> · BEST: <b id="bestEl">0m</b></div>
-        <div class="hud-badge">SPEED: <b id="spdEl">1.0x</b> · DASH: <b id="dashEl">READY</b></div>
+        <div class="hud-badge">DIST: <b id="distEl">0m</b> · ORBS: <b id="orbEl">0</b> · BEST: <b id="bestEl">0m</b></div>
+        <div class="hud-badge">SECTOR: <b id="sectorEl">GLASS CITY</b> · DASH: <b id="dashEl">READY</b></div>
     </div>
 
     <canvas id="c"></canvas>
@@ -95,9 +95,18 @@
         const ovTitle = document.getElementById('ovTitle');
         const ovDesc = document.getElementById('ovDesc');
         const distEl = document.getElementById('distEl');
+        const orbEl = document.getElementById('orbEl');
         const bestEl = document.getElementById('bestEl');
-        const spdEl = document.getElementById('spdEl');
+        const sectorEl = document.getElementById('sectorEl');
         const dashEl = document.getElementById('dashEl');
+
+        const SECTORS = [
+            { name: 'GLASS CITY',     skyTop: '#bae6fd', skyMid: '#f1f5f9', skyBot: '#e2e8f0', track: '#ffffff', trim: '#e11d48', b1: '#cbd5e1', b2: '#e2e8f0' },
+            { name: 'SUNSET SPIRE',   skyTop: '#fb923c', skyMid: '#fed7aa', skyBot: '#fef3c7', track: '#fff7ed', trim: '#dc2626', b1: '#fdba74', b2: '#fcd34d' },
+            { name: 'NEON NIGHT',     skyTop: '#0f172a', skyMid: '#1e1b4b', skyBot: '#312e81', track: '#1e293b', trim: '#22d3ee', b1: '#0f172a', b2: '#1e293b' },
+            { name: 'STORM CONCRETE', skyTop: '#334155', skyMid: '#64748b', skyBot: '#94a3b8', track: '#e2e8f0', trim: '#facc15', b1: '#475569', b2: '#64748b' },
+            { name: 'ARCTIC LAB',     skyTop: '#0284c7', skyMid: '#bae6fd', skyBot: '#f0f9ff', track: '#ffffff', trim: '#2563eb', b1: '#7dd3fc', b2: '#e0f2fe' }
+        ];
 
         let W = 1000, H = 560;
         let floorY = 460;
@@ -124,8 +133,15 @@
 
         let blocks = [];     // solid floor/ceiling segments
         let barriers = [];   // red glass obstacles (smashable with dash)
+        let drones = [];     // mid-corridor hazards after 50m
+        let orbs = [];       // collectible bonus orbs
         let particles = [];
         let bgBuildings = [];
+        let orbCount = 0;
+        let lastSectorIdx = 0;
+        let sectorBannerTimer = 0;
+        let coyoteTimer = 0;
+        let flipBufferTimer = 0;
 
         const runner = {
             x: 190,
@@ -178,16 +194,43 @@
                     });
                 }
             }
+
+            // Collectible orb arc
+            if (!isStart && Math.random() < 0.55) {
+                const oy = Math.random() < 0.5 ? floorY - 26 : ceilY + 26;
+                orbs.push({ x: genX + segW * 0.5, y: oy, r: 8, taken: false, phase: Math.random() * 6 });
+            }
+
+            // Mid-corridor floating drone hazard (appears after ~50m)
+            const curM = genX / 35;
+            if (curM > 50 && Math.random() < Math.min(0.45, 0.22 + curM / 1200)) {
+                const midY = (floorY + ceilY) * 0.5 + (Math.random() - 0.5) * 90;
+                drones.push({
+                    x: genX + segW * 0.6,
+                    baseY: midY,
+                    y: midY,
+                    r: 12,
+                    phase: Math.random() * Math.PI * 2,
+                    amp: 18 + Math.random() * 24
+                });
+            }
             genX += segW;
         }
 
         function resetGame() {
             dist = 0;
+            orbCount = 0;
+            lastSectorIdx = 0;
+            sectorBannerTimer = 0;
+            coyoteTimer = 0;
+            flipBufferTimer = 0;
             speed = 420;
             cameraX = 0;
             genX = 0;
             blocks = [];
             barriers = [];
+            drones = [];
+            orbs = [];
             particles = [];
             runner.y = floorY - runner.h;
             runner.vy = 0;
@@ -215,15 +258,27 @@
             }
         }
 
+        function executeFlip() {
+            runner.gravDir = -runner.gravDir;
+            runner.grounded = false;
+            coyoteTimer = 0;
+            flipBufferTimer = 0;
+            runner.vy = runner.gravDir * 300;
+            const sec = SECTORS[lastSectorIdx];
+            spawnShards(runner.x + runner.w / 2, runner.y + runner.h / 2, sec.trim, 7);
+        }
+
         function flipGravity() {
             if (state !== 'playing') {
                 resetGame();
                 return;
             }
-            runner.gravDir = -runner.gravDir;
-            runner.grounded = false;
-            runner.vy = runner.gravDir * 280;
-            spawnShards(runner.x + runner.w / 2, runner.y + runner.h / 2, '#e11d48', 7);
+            // Anti-hover fix: only flip when grounded (or within short coyote window), otherwise buffer input briefly
+            if (runner.grounded || coyoteTimer > 0) {
+                executeFlip();
+            } else {
+                flipBufferTimer = 0.12;
+            }
         }
 
         function triggerDash() {
@@ -235,9 +290,15 @@
 
         function updateHud() {
             const m = Math.floor(dist / 35);
+            const secIdx = Math.floor(m / 100) % SECTORS.length;
+            if (secIdx !== lastSectorIdx && m > 0) {
+                lastSectorIdx = secIdx;
+                sectorBannerTimer = 2.4;
+            }
             distEl.textContent = `${m}m`;
+            orbEl.textContent = orbCount;
             bestEl.textContent = `${best}m`;
-            spdEl.textContent = `${(speed / 420).toFixed(1)}x`;
+            sectorEl.textContent = SECTORS[lastSectorIdx].name;
             dashEl.textContent = runner.dashCd <= 0 ? 'READY' : `${runner.dashCd.toFixed(1)}s`;
         }
 
@@ -267,8 +328,13 @@
 
             if (runner.dashTimer > 0) runner.dashTimer -= dt;
             if (runner.dashCd > 0) runner.dashCd -= dt;
+            if (coyoteTimer > 0) coyoteTimer -= dt;
+            if (flipBufferTimer > 0) flipBufferTimer -= dt;
+            if (sectorBannerTimer > 0) sectorBannerTimer -= dt;
 
             while (genX < cameraX + W + 900) spawnChunk();
+
+            const wasGrounded = runner.grounded;
 
             // Gravity physics
             runner.vy += runner.gravDir * 2450 * dt;
@@ -290,10 +356,47 @@
                 }
             }
 
+            if (wasGrounded && !runner.grounded && runner.vy === 0) {
+                coyoteTimer = 0.09;
+            } else if (wasGrounded && !runner.grounded && Math.abs(runner.vy) < 120) {
+                coyoteTimer = 0.09;
+            }
+            if (runner.grounded && flipBufferTimer > 0) {
+                executeFlip();
+            }
+
             // Out of bounds fall
             if (runner.y > H + 60 || runner.y + runner.h < -60) {
                 gameOver();
                 return;
+            }
+
+            // Collectible orbs
+            for (const o of orbs) {
+                if (o.taken) continue;
+                o.phase += dt * 4;
+                if (Math.hypot((rx + runner.w / 2) - o.x, (runner.y + runner.h / 2) - o.y) < o.r + 18) {
+                    o.taken = true;
+                    orbCount++;
+                    dist += 35 * 3; // +3m bonus
+                    runner.dashCd = Math.max(0, runner.dashCd - 0.5);
+                    spawnShards(o.x - cameraX, o.y, '#facc15', 10);
+                }
+            }
+
+            // Mid-corridor drones
+            for (const d of drones) {
+                d.phase += dt * 3.2;
+                d.y = d.baseY + Math.sin(d.phase) * d.amp;
+                if (Math.hypot((rx + runner.w / 2) - d.x, (runner.y + runner.h / 2) - d.y) < d.r + 11) {
+                    if (runner.dashTimer > 0) {
+                        d.x = -9999;
+                        spawnShards(rx - cameraX + runner.w / 2, d.y, '#38bdf8', 14);
+                    } else {
+                        gameOver();
+                        return;
+                    }
+                }
             }
 
             // Barriers collision
@@ -315,6 +418,8 @@
             const cut = cameraX - 300;
             blocks = blocks.filter(b => b.x + b.w > cut);
             barriers = barriers.filter(br => br.x + br.w > cut && !br.broken);
+            orbs = orbs.filter(o => !o.taken && o.x > cut);
+            drones = drones.filter(d => d.x > cut);
 
             particles = particles.filter(p => {
                 p.life -= dt;
@@ -327,32 +432,32 @@
         }
 
         function render() {
-            // Crisp Mirror's Edge sky gradient
+            const sec = SECTORS[lastSectorIdx];
+            // Dynamic sector sky gradient
             const sky = ctx.createLinearGradient(0, 0, 0, H);
-            sky.addColorStop(0, '#bae6fd');
-            sky.addColorStop(0.55, '#f1f5f9');
-            sky.addColorStop(1, '#e2e8f0');
+            sky.addColorStop(0, sec.skyTop);
+            sky.addColorStop(0.55, sec.skyMid);
+            sky.addColorStop(1, sec.skyBot);
             ctx.fillStyle = sky;
             ctx.fillRect(0, 0, W, H);
 
             // Distant parallax glass skyscrapers
-            bgBuildings.forEach(b => {
+            bgBuildings.forEach((b, i) => {
                 const bx = ((b.x - cameraX * 0.14) % (24 * 110) + (24 * 110)) % (24 * 110) - 110;
-                ctx.fillStyle = b.tint;
+                ctx.fillStyle = i % 2 === 0 ? sec.b1 : sec.b2;
                 ctx.fillRect(bx, floorY - b.h, b.w, b.h);
-                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.fillStyle = 'rgba(255,255,255,0.28)';
                 ctx.fillRect(bx + 8, floorY - b.h + 10, b.w - 16, 4);
             });
 
-            // Solid white concrete floor & ceiling tracks with red Runner's Vision edges
+            // Solid floor & ceiling tracks with sector Vision edges
             blocks.forEach(b => {
                 const sx = b.x - cameraX;
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = sec.track;
                 ctx.fillRect(sx, b.y, b.w, b.h);
-                ctx.fillStyle = '#cbd5e1';
+                ctx.fillStyle = 'rgba(100,116,139,0.28)';
                 ctx.fillRect(sx, b.side === 'bottom' ? b.y + 8 : b.y + b.h - 14, b.w, 6);
-                // Runner's Vision crimson edge trim
-                ctx.fillStyle = '#e11d48';
+                ctx.fillStyle = sec.trim;
                 ctx.fillRect(sx, b.side === 'bottom' ? b.y : b.y + b.h - 8, b.w, 8);
             });
 
@@ -360,11 +465,52 @@
             barriers.forEach(br => {
                 if (br.broken) return;
                 const sx = br.x - cameraX;
-                ctx.fillStyle = '#e11d48';
+                ctx.fillStyle = sec.trim;
                 ctx.fillRect(sx, br.y, br.w, br.h);
                 ctx.fillStyle = 'rgba(255,255,255,0.45)';
-                ctx.fillRect(sx + 3, br.y + 4, 5, br.h - 8);
+                ctx.fillRect(sx + 3, br.y + 4, 4, br.h - 8);
             });
+
+            // Collectible Orbs
+            orbs.forEach(o => {
+                if (o.taken) return;
+                const sx = o.x - cameraX;
+                const sy = o.y + Math.sin(o.phase) * 5;
+                ctx.save();
+                ctx.fillStyle = '#facc15';
+                ctx.shadowColor = '#facc15';
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(sx, sy, o.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Mid-corridor Drones
+            drones.forEach(d => {
+                const sx = d.x - cameraX;
+                if (sx < -40 || sx > W + 40) return;
+                ctx.save();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath(); ctx.arc(sx, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = sec.trim; ctx.lineWidth = 3; ctx.stroke();
+                ctx.fillStyle = '#f87171';
+                ctx.beginPath(); ctx.arc(sx, d.y, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            });
+
+            // Sector transition banner
+            if (sectorBannerTimer > 0) {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, sectorBannerTimer);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+                ctx.beginPath(); ctx.roundRect(W / 2 - 150, 68, 300, 38, 999); ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`SECTOR 0${lastSectorIdx + 1} · ${sec.name}`, W / 2, 92);
+                ctx.restore();
+            }
 
             // Particles
             particles.forEach(p => {
